@@ -39,6 +39,8 @@ check('twitter title, description and image mirror og', find(social, 'twitter:ti
 check('no size tags when only one dimension is known', find(seoTags({ ...base, title: 'T', image: '/i.png', imageWidth: 10 }), 'og:image:width') === undefined);
 check('no robots tag by default', find(full, 'robots') === undefined);
 check('noindex emits robots noindex, nofollow', find(seoTags({ ...base, title: 'T', noindex: true }), 'robots') === 'noindex, nofollow');
+check('noindex + follow emits robots noindex, follow', find(seoTags({ ...base, title: 'T', noindex: true, follow: true }), 'robots') === 'noindex, follow');
+check('follow alone emits no robots tag', find(seoTags({ ...base, title: 'T', follow: true }), 'robots') === undefined);
 
 check('canonical drops the query string and trailing slash', canonicalUrl({ origin: 'https://example.com', pathname: '/pricing/?utm_source=x' }) === 'https://example.com/pricing');
 check('canonical of home keeps the slash', canonicalUrl({ origin: 'https://example.com', pathname: '/' }) === 'https://example.com/');

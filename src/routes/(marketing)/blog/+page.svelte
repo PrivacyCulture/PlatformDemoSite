@@ -79,6 +79,7 @@
 	schema={[schema]}
 	mainEntityId={BLOG_ID(page.url.origin)}
 	index={!searching}
+	follow
 />
 
 {#snippet searchForm(id: string)}

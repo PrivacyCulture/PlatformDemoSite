@@ -23,6 +23,9 @@
 		schema?: (JsonLdNode | null | undefined)[];
 		/** False on a page that must not be indexed. It then carries no canonical and no schema. */
 		index?: boolean;
+		/** With `index` false: still let search engines follow the page's links ('noindex, follow'),
+		 *  as on the blog's search and tag views, whose posts are indexed. Never on the draft site. */
+		follow?: boolean;
 		/** 'article' on a blog post, with its Open Graph article tags. */
 		ogType?: 'website' | 'article';
 		article?: { publishedTime?: string; modifiedTime?: string; author?: string; section?: string; tags?: string[] };
@@ -40,6 +43,7 @@
 		mainEntityId = null,
 		schema = [],
 		index = true,
+		follow = false,
 		ogType = 'website',
 		article = undefined
 	}: Props = $props();
@@ -59,6 +63,7 @@
 		imageAlt,
 		siteName: site.brand,
 		noindex,
+		follow: follow && !draft,
 		origin: page.url.origin,
 		pathname: page.url.pathname,
 		ogType,
