@@ -26,6 +26,12 @@ export const HUBSPOT_CONTACT_PROPS = {
 	bookingWebsite: 'pc_demo_website',
 	bookingPage: 'pc_demo_booking_page',
 	cameFromPage: 'pc_demo_came_from',
+	/**
+	 * The ad keyword of the visit that booked (utm_term, cleaned) and the hero variant it chose.
+	 * Latest booking wins, like the three above; left alone when a booking has no keyword.
+	 */
+	searchKeyword: 'pc_demo_search_keyword',
+	keywordVariant: 'pc_demo_keyword_variant',
 	/** Stranger Y/N — cold / low-fit inbound vs ICP-shaped lead */
 	stranger: 'pc_stranger',
 	/** SLA bucket from §14.3 stand-in routing */

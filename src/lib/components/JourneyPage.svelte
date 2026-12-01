@@ -45,6 +45,19 @@
 	import { content, sceneClassName, sceneShowMe } from '$lib/journey/content';
 	import { site } from '$lib/content';
 	import { idleTiming } from '$lib/site/idle-timing';
+	import { getKeywordContent, reportKeywordServed } from '$lib/site/keyword-session.svelte';
+
+	// The hero's words, or a search keyword's variant of them (see keyword-session.svelte.ts). Only
+	// the title, the line under the button and the Show me link change; Begin always starts the journey.
+	const kw = $derived(
+		getKeywordContent('home', {
+			headlineLines: content.hero.titleLines,
+			subheadline: content.hero.subline,
+			ctaLabel: content.hero.showMe.label,
+			ctaHref: content.hero.showMe.href
+		})
+	);
+	$effect(() => reportKeywordServed(kw, 'home'));
 
 	const SCENES = content.scenes;
 	const UI = content.ui;
@@ -1072,7 +1085,7 @@
      page at z-60 until the first clip is ready. -->
 	<Beat id="beat-hero" active={activeBeats['beat-hero']} label={UI.heroBeatLabel} class="hero-copy">
 		<div class="flex flex-col items-start gap-6 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
-			<div class="hero-main w-full min-w-0">
+			<div class="hero-main w-full min-w-0" data-kw-slot="home">
 				<p
 					class="mb-4 text-[12px] tracking-[0.2em] text-lens uppercase sm:text-[13px] sm:tracking-[0.22em]"
 				>
@@ -1081,7 +1094,7 @@
 				<h1
 					class="text-[clamp(2.25rem,6.5vw,5rem)] leading-[1.02] font-bold tracking-tight text-bone"
 				>
-					{#each content.hero.titleLines as line, i (line)}
+					{#each kw.hero.headlineLines as line, i (i)}
 						{#if i > 0}<br />{/if}{line}
 					{/each}
 				</h1>
@@ -1109,14 +1122,14 @@
 				<p
 					class="mt-5 max-w-[42ch] text-[14px] leading-relaxed font-light text-bone/75 [text-shadow:0_1px_18px_rgba(4,6,10,0.8)] sm:mt-6 sm:text-[15px]"
 				>
-					{content.hero.subline}
+					{kw.hero.subheadline}
 				</p>
 			</div>
 
-			<div class="hero-specs flex w-full justify-end sm:w-auto sm:justify-start">
+			<div class="hero-specs flex w-full justify-end sm:w-auto sm:justify-start" data-kw-slot="home">
 				<ShowMeFlash
-					label={content.hero.showMe.label}
-					href={content.hero.showMe.href}
+					label={kw.hero.ctaLabel}
+					href={kw.hero.ctaHref}
 					open={heroShowMeOpen}
 					stacked
 				/>

@@ -18,6 +18,8 @@
 	import { firstStepWithErrors } from '$lib/demo/steps';
 	import { demoPageId } from '$lib/demo/utm';
 	import { trackConversion } from '$lib/site/linkedin-tag';
+	import { gaEvent } from '$lib/site/ga4';
+	import { keywordGaParams } from '$lib/site/keyword-session.svelte';
 	import { safeHref } from '$lib/site/added-sections';
 
 	type View = 'about' | 'organisation' | 'calendar' | 'done';
@@ -107,6 +109,8 @@
 					// ruled out (a role taken off the list) sends the visitor back to it.
 					if (firstStepWithErrors(validateDemoForm(values)) === 'about') return go('about');
 					trackConversion('demo_qualified');
+					// GA4, with the search keyword the visit came with, so a lead can be tied to it.
+					gaEvent('demo_qualified', keywordGaParams());
 					go('calendar');
 				}}
 			/>
@@ -122,6 +126,7 @@
 					confirmation = result;
 					go('done');
 					trackConversion('demo_booked');
+					gaEvent('demo_booked', keywordGaParams());
 					// As on /demo: an address of its own, so analytics can count completed bookings.
 					pushState('/demo-booked', {});
 				}}

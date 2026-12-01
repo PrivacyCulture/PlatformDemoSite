@@ -9,11 +9,16 @@
 	import { recordPageView } from '$lib/site/page-view-client';
 	import { startLinkedInTag } from '$lib/site/linkedin-tag';
 	import { startSortedPreview } from '$lib/site/sorted-preview';
+	import { captureKeyword } from '$lib/site/keyword-session.svelte';
 
 	let { children } = $props();
 
 	// One anonymous page view per page shown — see page-view.ts for exactly what is sent.
-	afterNavigate(() => recordPageView({ pathname: page.url.pathname, status: page.status }));
+	afterNavigate(() => {
+		recordPageView({ pathname: page.url.pathname, status: page.status });
+		// The ad keyword this visit came with, kept so later pages can show its hero copy.
+		captureKeyword();
+	});
 
 	onMount(() => {
 		captureUtmsFromLocation();

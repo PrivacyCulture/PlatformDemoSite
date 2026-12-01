@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import type { DemoFormValues } from '$lib/demo/fields';
 	import { demoFromSearch, readStoredUtms, utmsFromSearch } from '$lib/demo/utm';
+	import { keywordAttribution } from '$lib/site/keyword-session.svelte';
 	import { demoForm } from '$lib/content';
 
 	const C = demoForm.calendar;
@@ -229,6 +230,8 @@
 					// clicked (from=), and any campaign link. For the team's notification, not HubSpot.
 					from: from || demoFromSearch(location.search),
 					pageUtms: utmsFromSearch(location.search),
+					// The visit's ad keyword and the hero variant it chose, for HubSpot and the email.
+					keyword: keywordAttribution(),
 					page: location.pathname
 				})
 			});

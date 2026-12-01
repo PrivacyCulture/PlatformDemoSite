@@ -55,6 +55,8 @@ export const RESERVED_HUBSPOT_PROPERTIES: ReadonlySet<string> = new Set([
 	'pc_demo_website',
 	'pc_demo_booking_page',
 	'pc_demo_came_from',
+	'pc_demo_search_keyword',
+	'pc_demo_keyword_variant',
 	'pc_stranger',
 	'pc_sla_tier',
 	'pc_lead_priority',

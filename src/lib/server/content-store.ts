@@ -21,6 +21,7 @@ import { validBlogPosts } from '$lib/site/blog';
 import { pageCopyKind } from '$lib/site/page-copies';
 import { navHiddenPathsOf } from '$lib/site/nav-hidden';
 import { readHeroSplit } from '$lib/site/split-hero';
+import { normaliseKeywordVariants } from '$lib/site/keyword-content';
 
 export type ContentChannel = 'live' | 'draft';
 export type ContentSource = 'cms' | 'fallback';
@@ -99,8 +100,12 @@ export function validateContent(body: unknown): SiteContent {
 		throw new Error('journey.clips.scenes must be a non-empty array of strings');
 	}
 	const archived = (body as Record<string, unknown>).archivedPaths;
+	// Keyword variants, entry by entry: a bad one costs only itself. Absent stays absent, which
+	// is what tells the site to use its starter set.
+	const site = 'keywordVariants' in c.site ? { ...c.site, keywordVariants: normaliseKeywordVariants(c.site.keywordVariants) } : c.site;
 	return {
 		...c,
+		site,
 		customPages: validCustomPages((body as Record<string, unknown>).customPages),
 		// Post by post, like customPages: one bad post costs only that post. Absent = no blog yet.
 		blogPosts: validBlogPosts((body as Record<string, unknown>).blogPosts),

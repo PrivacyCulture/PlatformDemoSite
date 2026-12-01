@@ -11,6 +11,27 @@
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/brand/pcl-icon-apple-180.png" />
 		<link rel="manifest" href="%sveltekit.assets%/site.webmanifest" />
 		%sveltekit.head%
+		<!-- Keyword-aware heroes (src/lib/site/keyword-session.svelte.ts). On a full reload of a page
+		     whose address has no utm_term, the server draws the page's own hero, and the visit's ad
+		     keyword (kept in sessionStorage) is only applied once the page has loaded. Until then
+		     the heroes that keyword changes are hidden, so the page's own words never flash. Reads
+		     and sets nothing else; at most 1.5s, whatever happens. -->
+		<script>
+		(function () {
+			try {
+				if (/[?&]utm_term=/.test(location.search)) return;
+				var r = JSON.parse(sessionStorage.getItem('pc_kw') || 'null');
+				if (!r || !r.pages || !r.pages.length) return;
+				var d = document.documentElement;
+				var names = [];
+				['home', 'platform', 'problem'].forEach(function (p) {
+					if (r.pages.indexOf(p) !== -1) names.push('kw-pending-' + p);
+				});
+				names.forEach(function (n) { d.classList.add(n); });
+				setTimeout(function () { names.forEach(function (n) { d.classList.remove(n); }); }, 1500);
+			} catch (e) {}
+		})();
+		</script>
 	
 	
 	<!-- Cookiebot in manual blocking mode, loaded async so it doesn't hold up first paint. Each
