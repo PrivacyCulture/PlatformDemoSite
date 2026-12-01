@@ -21,6 +21,9 @@ export type SeoInput = {
 	siteName?: string | null;
 	/** True on a page search engines must not index: the 404, and every page of the draft site. */
 	noindex?: boolean;
+	/** With `noindex`: still let search engines follow the page's links ('noindex, follow') — a
+	 *  filtered view of a list whose items are indexed. Ignored without `noindex`. */
+	follow?: boolean;
 	/** page.url.origin */
 	origin: string;
 	/** page.url.pathname */
@@ -86,7 +89,7 @@ export function seoTags(input: SeoInput): SeoTag[] {
 	const siteName = plain(input.siteName ?? '').trim();
 
 	const tags: SeoTag[] = [];
-	if (input.noindex) tags.push({ name: 'robots', content: 'noindex, nofollow' });
+	if (input.noindex) tags.push({ name: 'robots', content: input.follow ? 'noindex, follow' : 'noindex, nofollow' });
 	if (description) tags.push({ name: 'description', content: description });
 	if (keywords) tags.push({ name: 'keywords', content: keywords });
 	if (title) tags.push({ property: 'og:title', content: title });
