@@ -11,6 +11,8 @@
  * section, never the page.
  */
 
+import { readSavedForm, type SavedFormView } from './saved-form';
+
 export const SECTION_TEMPLATE_IDS = ['text', 'copyImage', 'cards', 'quote', 'cta', 'image', 'foldout'] as const;
 export type SectionTemplateId = (typeof SECTION_TEMPLATE_IDS)[number];
 
@@ -40,6 +42,21 @@ export type DownloadSection = {
 	thankYou: string;
 };
 
+/**
+ * A form built in Sorted (Website → Forms), made only by Sorted's page builder (block-pages.ts
+ * writes it from a 'saved-form' block). See ./saved-form.ts.
+ */
+export type FormSection = {
+	template: 'form';
+	id: string;
+	/** The block page this sits on — what Sorted finds the form by. */
+	pageKey: string;
+	eyebrow: string;
+	title: string;
+	body: string;
+	form: SavedFormView;
+};
+
 /** An image as an added section holds it. `src` blank = no image is drawn. */
 export type AddedImage = { src: string; webp: string; alt: string; width: number; height: number };
 
@@ -51,7 +68,8 @@ export type AddedSection =
 	| { template: 'cta'; id: string; eyebrow: string; title: string; body: string; label: string; href: string }
 	| { template: 'image'; id: string; title: string; image: AddedImage; caption: string }
 	| { template: 'foldout'; id: string; title: string; intro: string; items: { title: string; body: string }[] }
-	| DownloadSection;
+	| DownloadSection
+	| FormSection;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : 0);
@@ -129,6 +147,13 @@ export function addedSection(v: unknown): AddedSection | null {
 				consentLabel: str(v.consentLabel),
 				thankYou: str(v.thankYou)
 			};
+		}
+		case 'form': {
+			const pageKey = str(v.pageKey).trim();
+			const form = readSavedForm(v.form);
+			// No page to name, or no form on this channel: nothing to draw.
+			if (!/^[a-z0-9-]+$/.test(pageKey) || !form) return null;
+			return { template, id, pageKey, eyebrow: str(v.eyebrow), title, body: str(v.body), form };
 		}
 		default:
 			return null;

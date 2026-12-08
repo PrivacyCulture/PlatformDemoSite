@@ -200,6 +200,10 @@ function asSection(b: BlockPageBlock, pageKey = ''): Rec | null {
 			return { id: b.id, template: 'image', title: h.heading, image: image(d.media, null) ?? { src: '', alt: '' }, caption: str(d.caption) };
 		case 'foldout':
 			return { id: b.id, template: 'foldout', title: h.heading, intro: h.body, items: items(d.items) };
+		case 'saved-form':
+			// Sorted attaches the channel's version of the form (saved-form.ts there); none = not drawn.
+			if (!pageKey || !d.form) return null;
+			return { id: b.id, template: 'form', pageKey, eyebrow: str(d.eyebrow), title: h.heading, body: h.body, form: d.form };
 		case 'download-form':
 			// Sorted serves this block without the file's address (download-form.ts there); the form
 			// asks for it by page key and block id once a name and email are given.
