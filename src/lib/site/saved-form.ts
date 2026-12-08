@@ -32,6 +32,8 @@ export type SavedFormView = {
 	fields: SavedFormField[];
 	submitLabel: string;
 	thankYou: string;
+	/** Where to go once sent ('' = show the thank-you message). */
+	redirectUrl: string;
 	askConsent: boolean;
 	consentLabel: string;
 };
@@ -60,6 +62,22 @@ function readField(v: unknown): SavedFormField | null {
 	};
 }
 
+/**
+ * A page this site may send someone to after a form: a path on the site (not //host) or a whole
+ * http(s) address. Anything else — javascript:, data:, a bare word — is '' (show the message).
+ */
+export function safeRedirect(v: unknown): string {
+	const t = typeof v === 'string' ? v.trim() : '';
+	if (!t || t.length > 500 || /[\s<>"']/.test(t)) return '';
+	if (t.startsWith('/')) return t.startsWith('//') || t.startsWith('/\\') ? '' : t;
+	try {
+		const u = new URL(t);
+		return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname ? t : '';
+	} catch {
+		return '';
+	}
+}
+
 /** The served form, or null when there is none to draw (not published, deleted, or no email field). */
 export function readSavedForm(v: unknown): SavedFormView | null {
 	if (!isObject(v)) return null;
@@ -70,6 +88,7 @@ export function readSavedForm(v: unknown): SavedFormView | null {
 		fields,
 		submitLabel: str(v.submitLabel).trim() || 'Send',
 		thankYou: str(v.thankYou).trim() || 'Thank you — we have your message and will be in touch.',
+		redirectUrl: safeRedirect(v.redirectUrl),
 		askConsent: v.askConsent === true,
 		consentLabel: str(v.consentLabel).trim() || 'Send me occasional updates from Privacy Culture. You can unsubscribe at any time.'
 	};
