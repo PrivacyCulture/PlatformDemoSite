@@ -27,6 +27,8 @@ export type SavedFormField = {
 };
 
 export type SavedFormView = {
+	/** The form's name in Sorted, for analytics. '' when not served. */
+	name: string;
 	fields: SavedFormField[];
 	submitLabel: string;
 	thankYou: string;
@@ -64,6 +66,7 @@ export function readSavedForm(v: unknown): SavedFormView | null {
 	const fields = Array.isArray(v.fields) ? v.fields.map(readField).filter((f): f is SavedFormField => !!f) : [];
 	if (!fields.some((f) => f.type === 'email')) return null;
 	return {
+		name: str(v.name).trim(),
 		fields,
 		submitLabel: str(v.submitLabel).trim() || 'Send',
 		thankYou: str(v.thankYou).trim() || 'Thank you — we have your message and will be in touch.',

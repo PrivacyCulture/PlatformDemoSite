@@ -14,7 +14,7 @@ function check(name: string, cond: boolean, detail = '') {
 	if (!cond) failures++;
 }
 
-const MODULE_SHA256 = '5a4b590155a3ffecc578506f908c53a3cffa5d7b8c7728279c34ca561c4b049f';
+const MODULE_SHA256 = '31cf611434a8bd27c194ba65ab0ae6389c305da2b5e58a03fc3f72fae695b31b';
 const sha = createHash('sha256').update(readFileSync(new URL('../src/lib/site/platform-tracking.ts', import.meta.url), 'utf8')).digest('hex');
 check('platform-tracking.ts is the same file Sorted has', sha === MODULE_SHA256, `now ${sha}`);
 

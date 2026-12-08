@@ -7,7 +7,7 @@
 // conversion ID only for an event the site knows how to fire. Change it in one, copy it to the other.
 // No imports, so it runs anywhere.
 
-export type TrackingEventKey = 'demo_booked' | 'demo_qualified' | 'demo_link_click';
+export type TrackingEventKey = 'demo_booked' | 'demo_qualified' | 'demo_link_click' | 'form_submitted';
 
 export interface TrackingEvent {
 	key: TrackingEventKey;
@@ -30,6 +30,11 @@ export const TRACKING_EVENTS: readonly TrackingEvent[] = [
 		key: 'demo_link_click',
 		label: 'Clicked through to the demo page',
 		firesWhen: 'A visitor follows any link to /demo from another page on the site.'
+	},
+	{
+		key: 'form_submitted',
+		label: 'Form sent',
+		firesWhen: 'A visitor sends a form built in Sorted (a Saved form block) and it is accepted.'
 	}
 ];
 
