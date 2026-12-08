@@ -10,7 +10,7 @@
 	import type { FormSection } from '$lib/site/added-sections';
 	import { trackConversion } from '$lib/site/linkedin-tag';
 	import { gaEvent } from '$lib/site/ga4';
-	import { checkSavedForm, emptyAnswers, autocompleteFor, CHECKBOX_YES, type SavedFormField } from '$lib/site/saved-form';
+	import { checkSavedForm, emptyAnswers, autocompleteFor, safeRedirect, CHECKBOX_YES, type SavedFormField } from '$lib/site/saved-form';
 
 	let { section }: { section: FormSection } = $props();
 
@@ -24,6 +24,8 @@
 	let errors = $state<Record<string, string>>({});
 	let message = $state('');
 	let sending = $state(false);
+	/** Set once the form is sent and the page is about to change: the button stays disabled. */
+	let leaving = false;
 	let thankYou = $state('');
 	let thanks = $state<HTMLElement | null>(null);
 
@@ -63,23 +65,31 @@
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ page: section.pageKey, blockId: section.id, answers, consent: form.askConsent && consent, website })
 			});
-			const answer = (await res.json().catch(() => null)) as { ok?: boolean; thankYou?: string; message?: string; errors?: Record<string, string> } | null;
+			const answer = (await res.json().catch(() => null)) as { ok?: boolean; thankYou?: string; redirect?: string; message?: string; errors?: Record<string, string> } | null;
 			if (!res.ok || !answer?.ok) {
 				if (answer?.errors) errors = answer.errors;
 				message = answer?.message || 'Something went wrong. Please try again.';
 				return;
 			}
-			thankYou = answer.thankYou?.trim() || form.thankYou;
+			const go = safeRedirect(answer.redirect) || form.redirectUrl;
 			// Recorded like the demo form: the LinkedIn conversion (only with a conversion ID set in Sorted
 			// and Marketing consent) and a GA4 event (only with Statistics consent). Neither ever throws.
 			trackConversion('form_submitted');
 			gaEvent('generate_lead', { form_name: form.name || 'Saved form', page_key: section.pageKey });
+			if (go) {
+				// A moment for the analytics to leave before the page does.
+				leaving = true;
+				await new Promise((r) => setTimeout(r, 600));
+				window.location.assign(go);
+				return;
+			}
+			thankYou = answer.thankYou?.trim() || form.thankYou;
 			await tick();
 			thanks?.focus();
 		} catch {
 			message = 'Something went wrong. Please check your connection and try again.';
 		} finally {
-			sending = false;
+			if (!leaving) sending = false;
 		}
 	}
 </script>

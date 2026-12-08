@@ -1,6 +1,6 @@
 // Sorted's Saved form block, as this site reads it ($lib/site/saved-form.ts and the 'form' added section).
 // Run: npx tsx scripts/test-saved-form.ts
-import { readSavedForm, checkSavedForm, emptyAnswers } from '../src/lib/site/saved-form';
+import { readSavedForm, checkSavedForm, emptyAnswers, safeRedirect } from '../src/lib/site/saved-form';
 import { addedSection } from '../src/lib/site/added-sections';
 
 let passed = 0;
@@ -27,6 +27,9 @@ const served = {
 const form = readSavedForm(served)!;
 ok('unknown types and one-choice lists are dropped', form.fields.map((f) => f.id), ['first', 'email', 'role', 'topic']);
 ok('email is always required', form.fields[1].required, true);
+ok('no redirect unless the form has one', form.redirectUrl, '');
+ok('a redirect is read', readSavedForm({ ...served, redirectUrl: '/thank-you' })?.redirectUrl, '/thank-you');
+ok('unsafe redirects are dropped', ['//evil.com', 'javascript:alert(1)', 'data:x', 'thanks', 42].map(safeRedirect), ['', '', '', '', '']);
 ok('the name is kept for analytics', form.name, 'Breakfast sign up');
 ok('defaults', [form.submitLabel, !!form.thankYou], ['Send', true]);
 ok('no email field = nothing to draw', readSavedForm({ fields: [{ id: 'a', type: 'text', label: 'A' }] }), null);
