@@ -23,6 +23,8 @@
 	import { problemListEntries, problems as problemItems } from '$lib/site/problems';
 	import { rich } from '$lib/site/rich';
 	import { readHeroSplit } from '$lib/site/split-hero';
+	import { escapeHtml } from '$lib/site/rich';
+	import { getKeywordContent, reportKeywordServed } from '$lib/site/keyword-session.svelte';
 
 	// The page's content: its own on its own route, or a copy's (a page added here in Sorted).
 	let { copy }: { copy: typeof pages.platform } = $props();
@@ -49,9 +51,32 @@
 	// The split hero (Sorted's "Split: pitch and services" layout) has neither the form nor the video.
 	const split = $derived(readHeroSplit((copy.hero as { split?: unknown }).split));
 	const demoFormBeside = $derived(!split && (copy.hero as { sharedElement?: string }).sharedElement === 'demo-form');
-	const heroPrimary = $derived(demoFormBeside && isDemoPath(copy.hero.primary.href.split(/[?#]/)[0]) ? undefined : copy.hero.primary);
+	// A search keyword's variant of the hero (see keyword-session.svelte.ts): its title, line and
+	// button when it has them, the page's own otherwise. Its words are plain text, so they are
+	// escaped before they reach the hero's formatted body.
+	const kw = $derived(
+		getKeywordContent('platform', {
+			headlineLines: copy.hero.titleLines?.length ? copy.hero.titleLines : [copy.hero.title],
+			subheadline: '',
+			ctaLabel: copy.hero.primary.label,
+			ctaHref: copy.hero.primary.href
+		})
+	);
+	$effect(() => reportKeywordServed(kw, 'platform'));
+	const kwVariant = $derived(kw.match?.variant ?? null);
+	const heroTitleLines = $derived(kwVariant?.headline ? kw.hero.headlineLines : copy.hero.titleLines);
+	const heroTitle = $derived(kwVariant?.headline ? kw.hero.headlineLines.join(' ') : copy.hero.title);
+	const heroBody = $derived(kwVariant?.subheadline ? escapeHtml(kw.hero.subheadline) : copy.hero.body);
+	const ownPrimary = $derived(
+		kwVariant?.ctaLabel && kwVariant.ctaHref
+			? { label: kw.hero.ctaLabel, href: kw.hero.ctaHref, external: kw.hero.ctaHref.startsWith('https://') }
+			: copy.hero.primary
+	);
+	// The variant's picture takes the explainer's place beside the copy (never the demo form's).
+	const kwImage = $derived(!split && !demoFormBeside && kw.hero.image ? kw.hero.image : '');
+	const heroPrimary = $derived(demoFormBeside && isDemoPath(ownPrimary.href.split(/[?#]/)[0]) ? undefined : ownPrimary);
 	// The explainer as structured data — only while the page draws it, in the hero or as a block.
-	const explainerDrawn = $derived((!split && !demoFormBeside) || bodyEntries.some((e) => e.id === 'explainer'));
+	const explainerDrawn = $derived((!split && !demoFormBeside && !kwImage) || bodyEntries.some((e) => e.id === 'explainer'));
 	const video = $derived(explainerDrawn ? explainerVideoNode(page.url.origin, page.url.pathname, explainerProps, page.data?.videoTranscript) : null);
 </script>
 
@@ -68,25 +93,29 @@
 />
 
 <PreviewBlock id="hero">
+<div data-kw-slot="platform" style="display: contents">
 <PageHero
 	eyebrow={copy.hero.eyebrow}
-	title={copy.hero.title}
-	titleLines={copy.hero.titleLines}
-	body={copy.hero.body}
+	title={heroTitle}
+	titleLines={heroTitleLines}
+	body={heroBody}
 	primary={heroPrimary}
 	logos={heroLogos}
 	{split}
-	secondary={demoFormBeside || explainerProps.image ? undefined : {
+	secondary={demoFormBeside || kwImage || explainerProps.image ? undefined : {
 		label: copy.hero.secondary.label,
 		onSelect: () => explainer?.play()
 	}}
 >
 	{#if demoFormBeside}
 		<HeroDemoForm />
+	{:else if kwImage}
+		<img src={kwImage} alt={kw.hero.imageAlt} class="block h-auto w-full rounded-2xl" fetchpriority="high" />
 	{:else}
 		<ExplainerVideo bind:this={explainer} compact {...explainerProps} />
 	{/if}
 </PageHero>
+</div>
 </PreviewBlock>
 
 {#snippet fitBlock()}

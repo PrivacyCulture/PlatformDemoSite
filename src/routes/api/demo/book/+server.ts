@@ -15,7 +15,7 @@ import {
 	utmToContactProperties
 } from '$lib/demo/hubspotProperties';
 import { extraAnswerRows, extraHubSpotProperties } from '$lib/demo/extra-fields';
-import { describeBookingSource } from '$lib/demo/notification';
+import { bookingKeywordFromUnknown, describeBookingSource } from '$lib/demo/notification';
 import { cleanDemoFrom, utmsFromUnknown, type DemoUtm } from '$lib/demo/utm';
 import { notifyDemoBooked } from '$lib/server/demo-notify';
 import {
@@ -42,6 +42,8 @@ type BookBody = {
 	pageUtms?: unknown;
 	/** The path of the page the form was submitted on. */
 	page?: unknown;
+	/** The visit's ad keyword and the hero variant it chose (keyword-session.svelte.ts). */
+	keyword?: unknown;
 };
 
 /** How the team email names this site, so a booking here is never mistaken for one on privacyculture.com. */
@@ -117,6 +119,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	const utms: DemoUtm = utmsFromUnknown(body.utms);
 	const pageUtms: DemoUtm = utmsFromUnknown(body.pageUtms);
 	const from = cleanDemoFrom(body.from);
+	const keyword = bookingKeywordFromUnknown(body.keyword);
 	const bookingPath =
 		typeof body.page === 'string' && body.page.startsWith('/') ? body.page.slice(0, 200) : '/demo';
 
@@ -168,7 +171,15 @@ export const POST: RequestHandler = async ({ request, url }) => {
 				// Where this booking was made, as the team's email words it.
 				[HUBSPOT_CONTACT_PROPS.bookingWebsite]: source.website,
 				[HUBSPOT_CONTACT_PROPS.bookingPage]: source.bookingPage,
-				[HUBSPOT_CONTACT_PROPS.cameFromPage]: source.cameFrom
+				[HUBSPOT_CONTACT_PROPS.cameFromPage]: source.cameFrom,
+				// Only when this visit came from an ad with a keyword: a booking without one leaves
+				// the last keyword in place rather than blanking it.
+				...(keyword
+					? {
+							[HUBSPOT_CONTACT_PROPS.searchKeyword]: keyword.term,
+							[HUBSPOT_CONTACT_PROPS.keywordVariant]: keyword.variantId || 'none'
+						}
+					: {})
 			};
 
 			// First touch is never overwritten. If the contact cannot be read to check, the
@@ -221,7 +232,8 @@ export const POST: RequestHandler = async ({ request, url }) => {
 			pageUtms,
 			routing: { slaTier: routing.slaTier, isStranger: routing.isStranger },
 			site: { name: SITE_NAME, origin: url.origin },
-			bookingPath
+			bookingPath,
+			keyword
 		}).catch((err) => console.error('[demo/notify] could not send the booking notification', err));
 
 		return json({

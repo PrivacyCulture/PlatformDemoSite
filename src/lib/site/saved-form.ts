@@ -1,0 +1,101 @@
+/**
+ * Sorted's Saved form block, as this site draws it: a form built in Sorted (Website → Tools →
+ * Forms). Sorted attaches the form to the block as this channel serves it — the draft on the dev
+ * site, the published copy on live — with nothing private in it. block-pages.ts writes it as the
+ * 'form' added section; components/site/SavedForm.svelte draws it and posts to /api/form-response,
+ * which forwards to Sorted (POST /api/platform-form). Sorted checks the answers again and records,
+ * emails and sends them on.
+ *
+ * Keep the field types in step with Sorted's src/lib/website-form.ts: an unknown type is dropped
+ * here, never drawn as a broken box. Pure: no $lib alias, no fetch, no env.
+ */
+
+export const SAVED_FORM_TYPES = ['email', 'first_name', 'last_name', 'phone', 'company', 'text', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox'] as const;
+export type SavedFormFieldType = (typeof SAVED_FORM_TYPES)[number];
+export const CHECKBOX_YES = 'Yes';
+export const EMAIL_PATTERN = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]{2,}$/;
+
+export type SavedFormField = {
+	id: string;
+	type: SavedFormFieldType;
+	label: string;
+	required: boolean;
+	placeholder: string;
+	help: string;
+	options: string[];
+	width: 'full' | 'half';
+};
+
+export type SavedFormView = {
+	fields: SavedFormField[];
+	submitLabel: string;
+	thankYou: string;
+	askConsent: boolean;
+	consentLabel: string;
+};
+
+export type SavedFormAnswers = Record<string, string | string[]>;
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+function readField(v: unknown): SavedFormField | null {
+	if (!isObject(v)) return null;
+	const type = str(v.type) as SavedFormFieldType;
+	const id = str(v.id);
+	if (!(SAVED_FORM_TYPES as readonly string[]).includes(type) || !/^[a-z0-9_-]{1,60}$/i.test(id)) return null;
+	const options = Array.isArray(v.options) ? v.options.map(str).map((o) => o.trim()).filter(Boolean) : [];
+	if ((type === 'select' || type === 'radio' || type === 'checkboxes') && options.length < 2) return null;
+	return {
+		id,
+		type,
+		label: str(v.label).trim(),
+		required: type === 'email' || v.required === true,
+		placeholder: str(v.placeholder),
+		help: str(v.help),
+		options,
+		width: v.width === 'half' ? 'half' : 'full'
+	};
+}
+
+/** The served form, or null when there is none to draw (not published, deleted, or no email field). */
+export function readSavedForm(v: unknown): SavedFormView | null {
+	if (!isObject(v)) return null;
+	const fields = Array.isArray(v.fields) ? v.fields.map(readField).filter((f): f is SavedFormField => !!f) : [];
+	if (!fields.some((f) => f.type === 'email')) return null;
+	return {
+		fields,
+		submitLabel: str(v.submitLabel).trim() || 'Send',
+		thankYou: str(v.thankYou).trim() || 'Thank you — we have your message and will be in touch.',
+		askConsent: v.askConsent === true,
+		consentLabel: str(v.consentLabel).trim() || 'Send me occasional updates from Privacy Culture. You can unsubscribe at any time.'
+	};
+}
+
+export function emptyAnswers(form: SavedFormView): SavedFormAnswers {
+	const out: SavedFormAnswers = {};
+	for (const f of form.fields) out[f.id] = f.type === 'checkboxes' ? [] : '';
+	return out;
+}
+
+/** The form's own checks, the same as Sorted's. Errors keyed by field id. */
+export function checkSavedForm(fields: readonly SavedFormField[], answers: SavedFormAnswers): Record<string, string> {
+	const errors: Record<string, string> = {};
+	for (const f of fields) {
+		const v = answers[f.id];
+		const empty = Array.isArray(v) ? v.length === 0 : !str(v).trim();
+		if (empty) {
+			if (f.required) errors[f.id] = f.type === 'checkbox' ? 'Tick this to send the form.' : 'This needs an answer.';
+			continue;
+		}
+		const s = Array.isArray(v) ? '' : str(v).trim();
+		if (f.type === 'email' && !EMAIL_PATTERN.test(s)) errors[f.id] = 'Enter a valid email address.';
+		else if ((f.type === 'select' || f.type === 'radio') && !f.options.includes(s)) errors[f.id] = 'Choose one of the options.';
+	}
+	return errors;
+}
+
+export function autocompleteFor(type: SavedFormFieldType): string {
+	const map: Partial<Record<SavedFormFieldType, string>> = { email: 'email', first_name: 'given-name', last_name: 'family-name', phone: 'tel', company: 'organization' };
+	return map[type] ?? 'off';
+}

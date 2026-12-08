@@ -103,6 +103,60 @@ npx tsx scripts/test-demo-steps.ts
 
 When a booking succeeds the team is emailed. Who is set in Sorted, under Settings → Platform → *Book a demo — notification emails* (read through `/api/platform-demo-config`, so a change lands within five minutes). `DEMO_NOTIFY_EMAILS` (comma separated, any number) is only the fallback for when that list is empty or Sorted can't be reached. `SENDGRID_API_KEY` and `EMAIL_FROM` are the sender. With neither list set, nothing is sent.
 
+### Search keyword content
+
+A visitor who arrives from a Google ad sees hero words chosen for the keyword they searched: the headline, the line under it, the button and (on /platform and the problem pages) a picture. Everyone else — organic search, direct, other campaigns — sees the page exactly as it is. Organic Google traffic does not carry the search query, and nothing tries to read it from the referrer.
+
+**Editing the variants (no developer needed):** Sorted → Website → Platform → Site settings → **Search keyword content**. Each variant has a name, its exact keywords and its "containing" phrases (one a line), where it shows (home only; home and /platform; or those and the problem pages), and the words. A blank field keeps the page's own. `{keyword}` in a headline or line repeats the phrase that matched, as written in Sorted (never the visitor's own text). Save puts it on the dev site; submit, approve and publish put it live, like any Site settings section. The panel's **Try a keyword** box says which variant a keyword gets on each page, warns about a phrase listed under two variants, and has a dev and live link for each variant.
+
+**How a keyword is matched** ([keyword-content.ts](src/lib/site/keyword-content.ts), shared byte for byte with Sorted's `src/lib/keyword-content.ts`):
+
+1. `utm_term` is cleaned: decoded, lower case, letters, numbers, spaces and hyphens only, single spaces, at most 100 characters. Google's match-type marks (`"…"`, `[…]`, `+word`) fall away.
+2. **Exact** keywords are tried across every variant first: the whole keyword must equal the phrase.
+3. Then **containing** phrases, variant by variant in the list's order: the first variant with a phrase in the keyword as whole words wins ("app" does not match "apple"). Put the most specific variants at the top.
+4. No match, or no keyword: the page's own words.
+
+The starter set (used until the list is first saved in Sorted) is `KEYWORD_VARIANT_SEEDS` in the same file. A developer changing it copies the file to the other repo and updates both tests' `MODULE_SHA256`.
+
+**How it is shown** ([keyword-session.svelte.ts](src/lib/site/keyword-session.svelte.ts)): the landing request is rendered with the variant on the server, so there is nothing to swap. The keyword is kept for the visit in sessionStorage (`pc_kw`; a new `utm_term` replaces it), so later pages show the same variant: a client-side navigation renders it at once, and on a full reload a few lines in `app.html` hide the heroes it changes until the page has put it in place (1.5s at most). The visitor's keyword is never written into the page; it is only matched, stored and reported. The Begin button on the home page always starts the journey; a variant's button replaces the Show me link there.
+
+**Tracking:** [ga4.ts](src/lib/site/ga4.ts) sends GA4 events only after Statistics consent (an event raised before is held until the visitor accepts, and dropped if they decline):
+
+| Event | Parameters |
+|---|---|
+| `keyword_content_served` | `variant_id`, `matched_pattern`, `match_type` (exact/contains), `page_type` (home/platform/problem), `utm_term`, `utm_campaign` |
+| `demo_qualified`, `demo_booked` | `utm_term`, `utm_campaign`, `variant_id` |
+
+Register those parameters as event-scoped custom dimensions in GA4 Admin, and mark `demo_booked` as a key event. A booking also sends the keyword to `/api/demo/book`: it is saved on the HubSpot contact as `pc_demo_search_keyword` and `pc_demo_keyword_variant` (create both as single-line text contact properties; until then they are skipped) and shown as *Search keyword* and *Keyword variant* in the team's email.
+
+**Google Ads tracking template** (account, campaign or ad group level):
+
+```
+{lpurl}?utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_term={keyword}&utm_content={creative}
+```
+
+If a final URL already has a query string, use `{lpurl}&utm_source=…` instead of `?`.
+
+**Test addresses** (dev site, or swap in the live address; append `/platform` before the `?` for that hero):
+
+| Keyword | Variant |
+|---|---|
+| `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=data+privacy+platform` | Data privacy platform (exact) |
+| `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=data+privacy+management+software` | Data privacy management software (exact) |
+| `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=data+privacy+compliance+software` | Data privacy compliance software (exact) |
+| `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=privacy+compliance+software+for+video+with+PII` | Video with personal data (exact) |
+| `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=best+privacy+management+software+UK` | Best privacy management software UK (exact) |
+| `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=cheap+privacy+platform` | Data privacy platform (contains "privacy platform") |
+| `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=gdpr+training` | none — the page's own words |
+| `/?utm_term=%3Cscript%3Ealert(1)%3C%2Fscript%3E` | none — cleaned to plain words, never drawn |
+
+A link opened this way counts as a keyword visit for the rest of that browser tab; open a new tab (or clear the site's session storage) to see the default again.
+
+```
+npx tsx scripts/test-keyword-content.ts
+npx tsx scripts/test-ga4.ts
+```
+
 ### Split hero
 
 The hero block's second layout in Sorted's page builder, **Split: pitch and services**, draws [SplitHero](src/lib/components/site/SplitHero.svelte) in place of the usual hero on /platform, the problem pages, Trust, FAQ, Page not found and pages made in Sorted: the hero's own words with its first button as a gold card, beside a list of services (icon, label, link) and an outline button, the two sides on one full-width background (a picture or a looping video; none = the navy gradient). Each side lays its own colour over the background at its own opacity and sets light or dark text; **Swap the columns** puts the services on the left, and on a phone the left side comes first. [block-pages.ts](src/lib/site/block-pages.ts) writes it as `split` beside the hero's words (top level on the FAQ and on pages made in Sorted) and removes it when the layout goes back; [split-hero.ts](src/lib/site/split-hero.ts) coerces every field before it is drawn. The services icons are ids in [feature-icons.ts](src/lib/site/feature-icons.ts), which Sorted's `$lib/feature-icons` must list id for id.

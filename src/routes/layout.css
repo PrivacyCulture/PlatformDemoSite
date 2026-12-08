@@ -515,3 +515,12 @@ html.loading {
 		transition: none;
 	}
 }
+
+/* Keyword-aware heroes: the head script in app.html adds these classes on a full reload when the
+   visit's ad keyword changes a hero, and keyword-session.svelte.ts takes them off once the variant
+   is drawn. Hidden (space kept), never removed, so nothing moves when the words appear. */
+:root.kw-pending-home [data-kw-slot='home'],
+:root.kw-pending-platform [data-kw-slot='platform'],
+:root.kw-pending-problem [data-kw-slot='problem'] {
+	visibility: hidden;
+}

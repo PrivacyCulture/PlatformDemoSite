@@ -8,6 +8,7 @@
 import type { BeatId } from '$lib/journey/beats';
 import type raw from '../../../data/database.json';
 import { live } from './runtime';
+import { KEYWORD_VARIANT_SEEDS, normaliseKeywordVariants, type KeywordVariant } from '$lib/site/keyword-content';
 import type { AddedSection } from '$lib/site/added-sections';
 import type { BlogPost } from '$lib/site/blog';
 import type { PageCopyKind } from '$lib/site/page-copies';
@@ -223,6 +224,11 @@ export type SiteContent = Omit<Raw, 'journey' | 'problems' | 'site' | 'demoForm'
 	demoForm: Raw['demoForm'] & { extraFields?: unknown };
 	site: Omit<Raw['site'], 'nav'> & {
 		nav: Omit<Raw['site']['nav'], 'links'> & { links: NavLink[] };
+		/**
+		 * Search keyword content, edited in Sorted (Site settings → Search keyword content). Absent
+		 * = never saved there, and the starter set in $lib/site/keyword-content is used.
+		 */
+		keywordVariants?: KeywordVariant[];
 	};
 	journey: JourneyContent;
 	problems: { common: Raw['problems']['common']; items: ProblemItem[] };
@@ -252,6 +258,11 @@ export const customPages = live((c) => c.customPages ?? [], 'array');
 export const archivedPaths = live((c) => c.archivedPaths ?? [], 'array');
 export const navHiddenPaths = live((c) => c.navHiddenPaths ?? [], 'array');
 export const blogPosts = live((c) => c.blogPosts ?? [], 'array');
+/** The keyword variants in force: Sorted's list, or the starter set when Sorted has none. */
+export const keywordVariants = live(
+	(c) => (c.site.keywordVariants === undefined ? KEYWORD_VARIANT_SEEDS : normaliseKeywordVariants(c.site.keywordVariants)),
+	'array'
+);
 
 /** A page created in the CMS, or undefined. Read inside a load, after `await parent()`. */
 export function customPageBySlug(slug: string): CustomPage | undefined {

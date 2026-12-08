@@ -12,6 +12,7 @@
 	import GoldCta from './GoldCta.svelte';
 	import FoldoutList from './FoldoutList.svelte';
 	import DownloadForm from './DownloadForm.svelte';
+	import SavedForm from './SavedForm.svelte';
 	import { SIZES, imageSize, responsive, sourceSrcset } from '$lib/site/images';
 	import { asset } from '$lib/content/assets';
 	import type { AddedSection, AddedImage } from '$lib/site/added-sections';
@@ -120,5 +121,7 @@
 		<FoldoutList title={section.title || 'More'} intro={section.intro} items={section.items} />
 	{:else if section.template === 'download'}
 		<DownloadForm {section} />
+	{:else if section.template === 'form'}
+		<SavedForm {section} />
 	{/if}
 </section>

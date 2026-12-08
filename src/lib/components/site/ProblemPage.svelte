@@ -27,6 +27,8 @@
 	import { problemByHref, problemCommon, problemLayout } from '$lib/site/problems';
 	import { rich } from '$lib/site/rich';
 	import { readHeroSplit } from '$lib/site/split-hero';
+	import { escapeHtml } from '$lib/site/rich';
+	import { getKeywordContent, reportKeywordServed } from '$lib/site/keyword-session.svelte';
 
 	let { href }: { href: string } = $props();
 
@@ -45,9 +47,30 @@
 	// The split hero (Sorted's "Split: pitch and services" layout) has neither the form nor the video.
 	const split = $derived(readHeroSplit(page.hero.split));
 	const demoFormBeside = $derived(!split && page.hero.sharedElement === 'demo-form');
-	const showExplainer = $derived(!split && !demoFormBeside && (page.hero.sharedElement === 'explainer-video' || ownExplainer));
+	// A search keyword's variant of the hero, for a variant set to show on the problem pages (see
+	// keyword-session.svelte.ts). Its words are plain text, escaped before the formatted body.
+	const kw = $derived(
+		getKeywordContent('problem', {
+			headlineLines: [page.hero.title],
+			subheadline: '',
+			ctaLabel: common.primary.label,
+			ctaHref: common.primary.href
+		})
+	);
+	$effect(() => reportKeywordServed(kw, 'problem'));
+	const kwVariant = $derived(kw.match?.variant ?? null);
+	const heroTitle = $derived(kwVariant?.headline ? kw.hero.headlineLines.join(' ') : page.hero.title);
+	const heroBody = $derived(kwVariant?.subheadline ? escapeHtml(kw.hero.subheadline) : page.hero.body);
+	const ownPrimary = $derived(
+		kwVariant?.ctaLabel && kwVariant.ctaHref
+			? { label: kw.hero.ctaLabel, href: kw.hero.ctaHref, external: kw.hero.ctaHref.startsWith('https://') }
+			: common.primary
+	);
+	// The variant's picture takes the explainer's place beside the copy (never the demo form's).
+	const kwImage = $derived(!split && !demoFormBeside && kw.hero.image ? kw.hero.image : '');
+	const showExplainer = $derived(!split && !demoFormBeside && !kwImage && (page.hero.sharedElement === 'explainer-video' || ownExplainer));
 	// With the form beside it, a hero button to the demo page would only lead to the same form.
-	const primary = $derived(demoFormBeside && isDemoPath(common.primary.href.split(/[?#]/)[0]) ? undefined : common.primary);
+	const primary = $derived(demoFormBeside && isDemoPath(ownPrimary.href.split(/[?#]/)[0]) ? undefined : ownPrimary);
 	// The blocks between the hero and the pager, and the sections added in the CMS, in the order
 	// the CMS gives them. A block left out is not drawn (its content stays in the file, so it can
 	// be put back); no layout at all is the order the page always had.
@@ -79,23 +102,29 @@
 	<HeroDemoForm />
 {/snippet}
 
+{#snippet kwPicture()}
+	<img src={kwImage} alt={kw.hero.imageAlt} class="block h-auto w-full rounded-2xl" fetchpriority="high" />
+{/snippet}
+
 <!-- The way to the other problem pages: right of the hero text, under the video when there is one. -->
 {#snippet stepper()}
 	<ProblemPager current={page.href} />
 {/snippet}
 
 <PreviewBlock id="hero">
+<div data-kw-slot="problem" style="display: contents">
 <PageHero
 	eyebrow={common.eyebrow}
-	title={page.hero.title}
-	body={page.hero.body}
+	title={heroTitle}
+	body={heroBody}
 	{primary}
 	secondary={common.secondary}
 	micro={site.pricing.micro}
-	children={demoFormBeside ? bookForm : showExplainer ? video : undefined}
+	children={demoFormBeside ? bookForm : kwImage ? kwPicture : showExplainer ? video : undefined}
 	under={stepper}
 	{split}
 />
+</div>
 </PreviewBlock>
 
 {#snippet quoteBlock()}

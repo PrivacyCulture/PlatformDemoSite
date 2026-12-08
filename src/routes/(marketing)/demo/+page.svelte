@@ -8,6 +8,8 @@
 	import { emptyDemoForm, type DemoFormValues } from '$lib/demo/fields';
 	import { captureUtmsFromLocation } from '$lib/demo/utm';
 	import { trackConversion } from '$lib/site/linkedin-tag';
+	import { gaEvent } from '$lib/site/ga4';
+	import { keywordGaParams } from '$lib/site/keyword-session.svelte';
 	import { site } from '$lib/site/content';
 	import { pages, pageTitle } from '$lib/content';
 
@@ -100,6 +102,8 @@
 							form = values;
 							step = 'calendar';
 							trackConversion('demo_qualified');
+							// GA4, with the search keyword the visit came with, so a lead can be tied to it.
+							gaEvent('demo_qualified', keywordGaParams());
 						}}
 					/>
 				{/key}
@@ -120,6 +124,7 @@
 						// The URL below is never loaded, so an ad platform cannot see it as a page —
 						// the conversion is reported directly.
 						trackConversion('demo_booked');
+						gaEvent('demo_booked', keywordGaParams());
 						// A URL of its own, so analytics can count completed bookings.
 						pushState('/demo-booked', {});
 					}}
