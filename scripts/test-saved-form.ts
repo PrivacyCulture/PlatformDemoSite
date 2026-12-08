@@ -31,6 +31,8 @@ ok('no email field = nothing to draw', readSavedForm({ fields: [{ id: 'a', type:
 ok('checks', Object.keys(checkSavedForm(form.fields, { ...emptyAnswers(form), email: 'x' })).sort(), ['email', 'topic']);
 ok('good answers pass', checkSavedForm(form.fields, { first: 'A', email: 'a@b.co', topic: 'Sales' }), {});
 ok('the section', addedSection({ id: 'b1', template: 'form', pageKey: 'platform', title: 'Ask', form: served })?.template, 'form');
+ok('position defaults to left', (addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: served }) as { position?: string })?.position, 'left');
+ok('centre is read', (addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: served, position: 'centre' }) as { position?: string })?.position, 'centre');
 ok('a section with no form is not drawn', addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: null }), null);
 ok('a section with no page is not drawn', addedSection({ id: 'b1', template: 'form', pageKey: '', form: served }), null);
 

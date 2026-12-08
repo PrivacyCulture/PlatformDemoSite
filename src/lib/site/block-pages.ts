@@ -203,7 +203,7 @@ function asSection(b: BlockPageBlock, pageKey = ''): Rec | null {
 		case 'saved-form':
 			// Sorted attaches the channel's version of the form (saved-form.ts there); none = not drawn.
 			if (!pageKey || !d.form) return null;
-			return { id: b.id, template: 'form', pageKey, eyebrow: str(d.eyebrow), title: h.heading, body: h.body, form: d.form };
+			return { id: b.id, template: 'form', pageKey, eyebrow: str(d.eyebrow), title: h.heading, body: h.body, form: d.form, position: d.position === 'centre' ? 'centre' : 'left' };
 		case 'download-form':
 			// Sorted serves this block without the file's address (download-form.ts there); the form
 			// asks for it by page key and block id once a name and email are given.
