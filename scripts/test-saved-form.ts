@@ -35,6 +35,8 @@ ok('good answers pass', checkSavedForm(form.fields, { first: 'A', email: 'a@b.co
 ok('the section', addedSection({ id: 'b1', template: 'form', pageKey: 'platform', title: 'Ask', form: served })?.template, 'form');
 ok('position defaults to left', (addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: served }) as { position?: string })?.position, 'left');
 ok('centre is read', (addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: served, position: 'centre' }) as { position?: string })?.position, 'centre');
+ok('right and the button position are read', (({ position, buttonPosition }) => [position, buttonPosition])(addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: served, position: 'right', buttonPosition: 'centre' }) as { position: string; buttonPosition: string }), ['right', 'centre']);
+ok('the button sits left unless told', (addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: served }) as { buttonPosition?: string })?.buttonPosition, 'left');
 ok('a section with no form is not drawn', addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: null }), null);
 ok('a section with no page is not drawn', addedSection({ id: 'b1', template: 'form', pageKey: '', form: served }), null);
 

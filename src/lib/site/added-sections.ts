@@ -46,6 +46,10 @@ export type DownloadSection = {
  * A form built in Sorted (Website → Forms), made only by Sorted's page builder (block-pages.ts
  * writes it from a 'saved-form' block). See ./saved-form.ts.
  */
+export type FormSide = 'left' | 'centre' | 'right';
+/** 'centre' or 'right' as given; anything else (a block saved before these existed) is left. */
+export const formSide = (v: unknown): FormSide => (v === 'centre' || v === 'right' ? v : 'left');
+
 export type FormSection = {
 	template: 'form';
 	id: string;
@@ -55,8 +59,10 @@ export type FormSection = {
 	title: string;
 	body: string;
 	form: SavedFormView;
-	/** Set on the block in Sorted: 'centre' puts heading, copy and form in the middle. */
-	position: 'left' | 'centre';
+	/** Set on the block in Sorted: where heading, copy and form sit across the page. */
+	position: FormSide;
+	/** Where the send button sits under the form. */
+	buttonPosition: FormSide;
 };
 
 /** An image as an added section holds it. `src` blank = no image is drawn. */
@@ -155,7 +161,7 @@ export function addedSection(v: unknown): AddedSection | null {
 			const form = readSavedForm(v.form);
 			// No page to name, or no form on this channel: nothing to draw.
 			if (!/^[a-z0-9-]+$/.test(pageKey) || !form) return null;
-			return { template, id, pageKey, eyebrow: str(v.eyebrow), title, body: str(v.body), form, position: v.position === 'centre' ? 'centre' : 'left' };
+			return { template, id, pageKey, eyebrow: str(v.eyebrow), title, body: str(v.body), form, position: formSide(v.position), buttonPosition: formSide(v.buttonPosition) };
 		}
 		default:
 			return null;

@@ -16,6 +16,8 @@
 
 	const form = $derived(section.form);
 	const centre = $derived(section.position === 'centre');
+	const right = $derived(section.position === 'right');
+	const buttonSelf = $derived(section.buttonPosition === 'centre' ? 'self-center' : section.buttonPosition === 'right' ? 'self-end' : 'self-start');
 	let answers = $state(untrack(() => emptyAnswers(section.form)));
 	let consent = $state(false);
 	let website = $state('');
@@ -84,21 +86,21 @@
 
 <div class="rounded-2xl border border-ink/10 bg-white/60 p-6 sm:p-10">
 	{#if section.eyebrow}
-		<p class={['mb-3 text-[12px] tracking-[0.22em] text-lens uppercase', centre && 'text-center']}>{section.eyebrow}</p>
+		<p class={['mb-3 text-[12px] tracking-[0.22em] text-lens uppercase', centre && 'text-center', right && 'text-right']}>{section.eyebrow}</p>
 	{/if}
 	{#if section.title}
-		<h2 class={['max-w-[24ch] text-[clamp(1.5rem,3vw,2.1rem)] leading-tight font-bold tracking-tight', centre && 'mx-auto text-center']}>{@html rich(section.title)}</h2>
+		<h2 class={['max-w-[24ch] text-[clamp(1.5rem,3vw,2.1rem)] leading-tight font-bold tracking-tight', centre && 'mx-auto text-center', right && 'ml-auto text-right']}>{@html rich(section.title)}</h2>
 	{/if}
 	{#if section.body}
-		<p class={['rt mt-4 max-w-[62ch] text-[15px] leading-relaxed font-light whitespace-pre-line text-ink/70', centre && 'mx-auto text-center']}>{@html rich(section.body)}</p>
+		<p class={['rt mt-4 max-w-[62ch] text-[15px] leading-relaxed font-light whitespace-pre-line text-ink/70', centre && 'mx-auto text-center', right && 'ml-auto text-right']}>{@html rich(section.body)}</p>
 	{/if}
 
 	{#if thankYou}
-		<div bind:this={thanks} tabindex="-1" class={['mt-8 max-w-[40rem] rounded-2xl border border-gold/35 bg-gold/10 p-5 outline-none', centre && 'mx-auto text-center']} role="status">
+		<div bind:this={thanks} tabindex="-1" class={['mt-8 max-w-[40rem] rounded-2xl border border-gold/35 bg-gold/10 p-5 outline-none', centre && 'mx-auto text-center', right && 'ml-auto text-right']} role="status">
 			<p class="text-[15px] leading-relaxed whitespace-pre-line text-ink/80">{thankYou}</p>
 		</div>
 	{:else}
-		<form id={uid} onsubmit={submit} class={['mt-8 flex max-w-[40rem] flex-col gap-5', centre && 'mx-auto']} novalidate>
+		<form id={uid} onsubmit={submit} class={['mt-8 flex max-w-[40rem] flex-col gap-5', centre && 'mx-auto', right && 'ml-auto']} novalidate>
 			<div class="grid gap-4 sm:grid-cols-2">
 				{#each form.fields as f (f.id)}
 					{@const fid = `${uid}-${f.id}`}
@@ -181,7 +183,7 @@
 			<button
 				type="submit"
 				disabled={sending}
-				class="mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center self-start rounded-full bg-gold px-7 py-3 text-[14px] font-semibold tracking-wide text-gold-ink transition-all hover:-translate-y-0.5 hover:bg-[#e0c07a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold disabled:cursor-wait disabled:opacity-70"
+				class={['mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-gold px-7 py-3 text-[14px] font-semibold tracking-wide text-gold-ink transition-all hover:-translate-y-0.5 hover:bg-[#e0c07a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold disabled:cursor-wait disabled:opacity-70', buttonSelf]}
 			>
 				{sending ? 'Sending…' : form.submitLabel}
 			</button>
