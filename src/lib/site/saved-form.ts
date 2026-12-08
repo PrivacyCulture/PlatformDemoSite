@@ -10,7 +10,7 @@
  * here, never drawn as a broken box. Pure: no $lib alias, no fetch, no env.
  */
 
-export const SAVED_FORM_TYPES = ['email', 'first_name', 'last_name', 'phone', 'company', 'text', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox'] as const;
+export const SAVED_FORM_TYPES = ['email', 'first_name', 'last_name', 'phone', 'company', 'role', 'text', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox'] as const;
 export type SavedFormFieldType = (typeof SAVED_FORM_TYPES)[number];
 export const CHECKBOX_YES = 'Yes';
 export const EMAIL_PATTERN = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]{2,}$/;
@@ -96,6 +96,6 @@ export function checkSavedForm(fields: readonly SavedFormField[], answers: Saved
 }
 
 export function autocompleteFor(type: SavedFormFieldType): string {
-	const map: Partial<Record<SavedFormFieldType, string>> = { email: 'email', first_name: 'given-name', last_name: 'family-name', phone: 'tel', company: 'organization' };
+	const map: Partial<Record<SavedFormFieldType, string>> = { email: 'email', first_name: 'given-name', last_name: 'family-name', phone: 'tel', company: 'organization', role: 'organization-title' };
 	return map[type] ?? 'off';
 }
