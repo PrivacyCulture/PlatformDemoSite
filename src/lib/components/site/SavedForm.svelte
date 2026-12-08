@@ -13,6 +13,7 @@
 	let { section }: { section: FormSection } = $props();
 
 	const form = $derived(section.form);
+	const centre = $derived(section.position === 'centre');
 	let answers = $state(untrack(() => emptyAnswers(section.form)));
 	let consent = $state(false);
 	let website = $state('');
@@ -77,21 +78,21 @@
 
 <div class="rounded-2xl border border-ink/10 bg-white/60 p-6 sm:p-10">
 	{#if section.eyebrow}
-		<p class="mb-3 text-[12px] tracking-[0.22em] text-lens uppercase">{section.eyebrow}</p>
+		<p class={['mb-3 text-[12px] tracking-[0.22em] text-lens uppercase', centre && 'text-center']}>{section.eyebrow}</p>
 	{/if}
 	{#if section.title}
-		<h2 class="max-w-[24ch] text-[clamp(1.5rem,3vw,2.1rem)] leading-tight font-bold tracking-tight">{@html rich(section.title)}</h2>
+		<h2 class={['max-w-[24ch] text-[clamp(1.5rem,3vw,2.1rem)] leading-tight font-bold tracking-tight', centre && 'mx-auto text-center']}>{@html rich(section.title)}</h2>
 	{/if}
 	{#if section.body}
-		<p class="rt mt-4 max-w-[62ch] text-[15px] leading-relaxed font-light whitespace-pre-line text-ink/70">{@html rich(section.body)}</p>
+		<p class={['rt mt-4 max-w-[62ch] text-[15px] leading-relaxed font-light whitespace-pre-line text-ink/70', centre && 'mx-auto text-center']}>{@html rich(section.body)}</p>
 	{/if}
 
 	{#if thankYou}
-		<div bind:this={thanks} tabindex="-1" class="mt-8 max-w-[40rem] rounded-2xl border border-gold/35 bg-gold/10 p-5 outline-none" role="status">
+		<div bind:this={thanks} tabindex="-1" class={['mt-8 max-w-[40rem] rounded-2xl border border-gold/35 bg-gold/10 p-5 outline-none', centre && 'mx-auto text-center']} role="status">
 			<p class="text-[15px] leading-relaxed whitespace-pre-line text-ink/80">{thankYou}</p>
 		</div>
 	{:else}
-		<form id={uid} onsubmit={submit} class="mt-8 flex max-w-[40rem] flex-col gap-5" novalidate>
+		<form id={uid} onsubmit={submit} class={['mt-8 flex max-w-[40rem] flex-col gap-5', centre && 'mx-auto']} novalidate>
 			<div class="grid gap-4 sm:grid-cols-2">
 				{#each form.fields as f (f.id)}
 					{@const fid = `${uid}-${f.id}`}

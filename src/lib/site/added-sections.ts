@@ -55,6 +55,8 @@ export type FormSection = {
 	title: string;
 	body: string;
 	form: SavedFormView;
+	/** Set on the block in Sorted: 'centre' puts heading, copy and form in the middle. */
+	position: 'left' | 'centre';
 };
 
 /** An image as an added section holds it. `src` blank = no image is drawn. */
@@ -153,7 +155,7 @@ export function addedSection(v: unknown): AddedSection | null {
 			const form = readSavedForm(v.form);
 			// No page to name, or no form on this channel: nothing to draw.
 			if (!/^[a-z0-9-]+$/.test(pageKey) || !form) return null;
-			return { template, id, pageKey, eyebrow: str(v.eyebrow), title, body: str(v.body), form };
+			return { template, id, pageKey, eyebrow: str(v.eyebrow), title, body: str(v.body), form, position: v.position === 'centre' ? 'centre' : 'left' };
 		}
 		default:
 			return null;
