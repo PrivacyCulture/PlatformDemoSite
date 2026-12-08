@@ -13,6 +13,7 @@ const served = {
 	fields: [
 		{ id: 'first', type: 'first_name', label: 'First name', width: 'half', options: [] },
 		{ id: 'email', type: 'email', label: 'Email', required: false, options: [] },
+		{ id: 'role', type: 'role', label: 'Role', options: [] },
 		{ id: 'topic', type: 'radio', label: 'Topic', required: true, options: ['Sales', 'Support'] },
 		{ id: 'bad', type: 'select', label: 'One', options: ['Only'] },
 		{ id: 'odd', type: 'colour', label: 'X' }
@@ -23,7 +24,7 @@ const served = {
 	consentLabel: ''
 };
 const form = readSavedForm(served)!;
-ok('unknown types and one-choice lists are dropped', form.fields.map((f) => f.id), ['first', 'email', 'topic']);
+ok('unknown types and one-choice lists are dropped', form.fields.map((f) => f.id), ['first', 'email', 'role', 'topic']);
 ok('email is always required', form.fields[1].required, true);
 ok('defaults', [form.submitLabel, !!form.thankYou], ['Send', true]);
 ok('no email field = nothing to draw', readSavedForm({ fields: [{ id: 'a', type: 'text', label: 'A' }] }), null);
