@@ -10,6 +10,7 @@ const ok = (label: string, actual: unknown, expected: unknown) =>
 
 const served = {
 	id: 'f1',
+	name: 'Breakfast sign up',
 	fields: [
 		{ id: 'first', type: 'first_name', label: 'First name', width: 'half', options: [] },
 		{ id: 'email', type: 'email', label: 'Email', required: false, options: [] },
@@ -26,6 +27,7 @@ const served = {
 const form = readSavedForm(served)!;
 ok('unknown types and one-choice lists are dropped', form.fields.map((f) => f.id), ['first', 'email', 'role', 'topic']);
 ok('email is always required', form.fields[1].required, true);
+ok('the name is kept for analytics', form.name, 'Breakfast sign up');
 ok('defaults', [form.submitLabel, !!form.thankYou], ['Send', true]);
 ok('no email field = nothing to draw', readSavedForm({ fields: [{ id: 'a', type: 'text', label: 'A' }] }), null);
 ok('checks', Object.keys(checkSavedForm(form.fields, { ...emptyAnswers(form), email: 'x' })).sort(), ['email', 'topic']);

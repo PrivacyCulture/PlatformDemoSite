@@ -8,6 +8,8 @@
 	import { tick, untrack } from 'svelte';
 	import { rich } from '$lib/site/rich';
 	import type { FormSection } from '$lib/site/added-sections';
+	import { trackConversion } from '$lib/site/linkedin-tag';
+	import { gaEvent } from '$lib/site/ga4';
 	import { checkSavedForm, emptyAnswers, autocompleteFor, CHECKBOX_YES, type SavedFormField } from '$lib/site/saved-form';
 
 	let { section }: { section: FormSection } = $props();
@@ -66,6 +68,10 @@
 				return;
 			}
 			thankYou = answer.thankYou?.trim() || form.thankYou;
+			// Recorded like the demo form: the LinkedIn conversion (only with a conversion ID set in Sorted
+			// and Marketing consent) and a GA4 event (only with Statistics consent). Neither ever throws.
+			trackConversion('form_submitted');
+			gaEvent('generate_lead', { form_name: form.name || 'Saved form', page_key: section.pageKey });
 			await tick();
 			thanks?.focus();
 		} catch {
