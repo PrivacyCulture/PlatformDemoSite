@@ -10,7 +10,9 @@
  * here, never drawn as a broken box. Pure: no $lib alias, no fetch, no env.
  */
 
-export const SAVED_FORM_TYPES = ['email', 'first_name', 'last_name', 'phone', 'company', 'role', 'text', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox'] as const;
+import { cleanArticleHtml } from './article-html';
+
+export const SAVED_FORM_TYPES = ['email', 'first_name', 'last_name', 'phone', 'company', 'role', 'text', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'content'] as const;
 export type SavedFormFieldType = (typeof SAVED_FORM_TYPES)[number];
 export const CHECKBOX_YES = 'Yes';
 export const EMAIL_PATTERN = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]{2,}$/;
@@ -24,6 +26,8 @@ export type SavedFormField = {
 	help: string;
 	options: string[];
 	width: 'full' | 'half';
+	/** A Text block's words, cleaned to the article grammar; '' on every other type. */
+	html: string;
 };
 
 export type SavedFormView = {
@@ -56,6 +60,10 @@ function readField(v: unknown): SavedFormField | null {
 	if (!(SAVED_FORM_TYPES as readonly string[]).includes(type) || !/^[a-z0-9_-]{1,60}$/i.test(id)) return null;
 	const options = Array.isArray(v.options) ? v.options.map(str).map((o) => o.trim()).filter(Boolean) : [];
 	if ((type === 'select' || type === 'radio' || type === 'checkboxes') && options.length < 2) return null;
+	// A Text block: words to read. Sorted cleans it; it is cleaned again here, as every other piece
+	// of rich text from Sorted is. Collects nothing. One with no words is not drawn.
+	const html = type === 'content' ? cleanArticleHtml(str(v.html)) : '';
+	if (type === 'content' && !html) return null;
 	return {
 		id,
 		type,
@@ -64,7 +72,8 @@ function readField(v: unknown): SavedFormField | null {
 		placeholder: str(v.placeholder),
 		help: str(v.help),
 		options,
-		width: v.width === 'half' ? 'half' : 'full'
+		width: v.width === 'half' ? 'half' : 'full',
+		html
 	};
 }
 
@@ -104,7 +113,7 @@ export function readSavedForm(v: unknown): SavedFormView | null {
 
 export function emptyAnswers(form: SavedFormView): SavedFormAnswers {
 	const out: SavedFormAnswers = {};
-	for (const f of form.fields) out[f.id] = f.type === 'checkboxes' ? [] : '';
+	for (const f of form.fields) if (f.type !== 'content') out[f.id] = f.type === 'checkboxes' ? [] : '';
 	return out;
 }
 
@@ -112,6 +121,7 @@ export function emptyAnswers(form: SavedFormView): SavedFormAnswers {
 export function checkSavedForm(fields: readonly SavedFormField[], answers: SavedFormAnswers): Record<string, string> {
 	const errors: Record<string, string> = {};
 	for (const f of fields) {
+		if (f.type === 'content') continue;
 		const v = answers[f.id];
 		const empty = Array.isArray(v) ? v.length === 0 : !str(v).trim();
 		if (empty) {

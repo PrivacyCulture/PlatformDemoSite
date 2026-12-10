@@ -49,6 +49,13 @@ ok('a section with no page is not drawn', addedSection({ id: 'b1', template: 'fo
 	ok('legitimate interest: no tick box, its notice', [li.askConsent, li.notice], [false, 'We will email you.']);
 	ok('legitimate interest with no wording: the default notice', readSavedForm({ ...served, lawfulBasis: 'legitimate_interest' })!.notice.startsWith('Privacy Culture will use'), true);
 }
+{
+	const withText = readSavedForm({ ...served, fields: [...served.fields, { id: 'intro', type: 'content', html: '<div>Read <b>this</b><script>x</script></div>' }, { id: 'blank', type: 'content', html: '<p></p>' }] })!;
+	ok('a Text block is cleaned again here', withText.fields.find((f) => f.id === 'intro')?.html, '<p>Read <strong>this</strong></p>');
+	ok('an empty Text block is dropped', withText.fields.some((f) => f.id === 'blank'), false);
+	ok('a Text block has no answer', 'intro' in emptyAnswers(withText), false);
+	ok('a Text block is never an error', 'intro' in checkSavedForm(withText.fields, {}), false);
+}
 if (failures.length) {
 	console.error(`saved form: ${passed} passed, ${failures.length} failed`);
 	for (const f of failures) console.error(`  ✗ ${f}`);
