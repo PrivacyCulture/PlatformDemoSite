@@ -14,6 +14,8 @@
 	import DownloadForm from './DownloadForm.svelte';
 	import SavedForm from './SavedForm.svelte';
 	import SharedWidget from './SharedWidget.svelte';
+	import { widgetApiPath, widgetHasActions } from '$lib/site/widget-forward';
+	import { gaEvent } from '$lib/site/ga4';
 	import { SIZES, imageSize, responsive, sourceSrcset } from '$lib/site/images';
 	import { asset } from '$lib/content/assets';
 	import type { AddedSection, AddedImage } from '$lib/site/added-sections';
@@ -130,6 +132,12 @@
 		{#if section.eyebrow || section.title || section.body}
 			<div class="mb-8">{@render heading(section.eyebrow, section.title, section.body, true)}</div>
 		{/if}
-		<SharedWidget id={section.widget} props={section.props} reserve={WIDGET_RESERVE[section.widget] ?? ''} />
+		<SharedWidget
+			id={section.widget}
+			props={section.props}
+			reserve={WIDGET_RESERVE[section.widget] ?? ''}
+			api={widgetHasActions(section.widget) ? widgetApiPath(section.widget) : ''}
+			onevent={(name) => gaEvent(`${section.widget.replace(/-/g, '_')}_${name}`)}
+		/>
 	{/if}
 </section>
