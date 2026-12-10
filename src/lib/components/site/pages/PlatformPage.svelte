@@ -15,7 +15,7 @@
 	import PageHero from '$lib/components/site/PageHero.svelte';
 	import PricingStrip from '$lib/components/site/PricingStrip.svelte';
 	import LogoStrip from '$lib/components/site/LogoStrip.svelte';
-	import RopaCompareSlider from '$lib/components/site/RopaCompareSlider.svelte';
+	import SharedWidget from '$lib/components/site/SharedWidget.svelte';
 	import { platformLayout, logosInHero } from '$lib/site/page-layout';
 	import { blogPosts, pages, pageTitle } from '$lib/content';
 	import BlogCard from '$lib/components/site/blog/BlogCard.svelte';
@@ -260,13 +260,18 @@
 			)}
 		</p>
 		<div class="mt-8">
-			<RopaCompareSlider
-				beforeSrc={ropaCopy.before?.src?.trim() || ''}
-				beforeAlt={ropaCopy.before?.alt}
-				afterSrc={ropaCopy.after?.src?.trim() || undefined}
-				afterAlt={ropaCopy.after?.src?.trim() ? (ropaCopy.after.alt ?? '') : undefined}
-				beforeLabel={ropaCopy.beforeLabel?.trim() || undefined}
-				afterLabel={ropaCopy.afterLabel?.trim() || undefined}
+			<!-- The RoPA slider is a shared widget: built in Sorted, shown on both websites. -->
+			<SharedWidget
+				id="ropa-slider"
+				reserve="16 / 9"
+				props={{
+					beforeSrc: ropaCopy.before?.src?.trim() || '',
+					beforeAlt: ropaCopy.before?.alt ?? '',
+					afterSrc: ropaCopy.after?.src?.trim() || '',
+					afterAlt: ropaCopy.after?.src?.trim() ? (ropaCopy.after.alt ?? '') : '',
+					beforeLabel: ropaCopy.beforeLabel?.trim() || '',
+					afterLabel: ropaCopy.afterLabel?.trim() || ''
+				}}
 			/>
 		</div>
 	</section>

@@ -13,6 +13,7 @@
 	import FoldoutList from './FoldoutList.svelte';
 	import DownloadForm from './DownloadForm.svelte';
 	import SavedForm from './SavedForm.svelte';
+	import SharedWidget from './SharedWidget.svelte';
 	import { SIZES, imageSize, responsive, sourceSrcset } from '$lib/site/images';
 	import { asset } from '$lib/content/assets';
 	import type { AddedSection, AddedImage } from '$lib/site/added-sections';
@@ -22,6 +23,8 @@
 
 	const hasImage = (img: AddedImage) => img.src.trim() !== '';
 	const external = (href: string) => /^https?:\/\//i.test(href);
+	/** The space a widget holds while its file loads, so the page does not jump. */
+	const WIDGET_RESERVE: Record<string, string> = { 'ropa-slider': '16 / 9' };
 </script>
 
 {#snippet picture(img: AddedImage, cls: string)}
@@ -123,5 +126,10 @@
 		<DownloadForm {section} />
 	{:else if section.template === 'form'}
 		<SavedForm {section} />
+	{:else if section.template === 'widget'}
+		{#if section.eyebrow || section.title || section.body}
+			<div class="mb-8">{@render heading(section.eyebrow, section.title, section.body, true)}</div>
+		{/if}
+		<SharedWidget id={section.widget} props={section.props} reserve={WIDGET_RESERVE[section.widget] ?? ''} />
 	{/if}
 </section>

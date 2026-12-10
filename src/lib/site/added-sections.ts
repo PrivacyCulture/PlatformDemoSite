@@ -65,6 +65,21 @@ export type FormSection = {
 	buttonPosition: FormSide;
 };
 
+/**
+ * A widget built once in Sorted and shown on both websites (SharedWidget.svelte), made only by
+ * Sorted's page builder (block-pages.ts writes it from a 'widget' block). `props` are the widget's
+ * settings from Website → Tools → Widgets, attached by Sorted when it serves the page.
+ */
+export type WidgetSection = {
+	template: 'widget';
+	id: string;
+	eyebrow: string;
+	title: string;
+	body: string;
+	widget: string;
+	props: Record<string, unknown>;
+};
+
 /** An image as an added section holds it. `src` blank = no image is drawn. */
 export type AddedImage = { src: string; webp: string; alt: string; width: number; height: number };
 
@@ -77,7 +92,8 @@ export type AddedSection =
 	| { template: 'image'; id: string; title: string; image: AddedImage; caption: string }
 	| { template: 'foldout'; id: string; title: string; intro: string; items: { title: string; body: string }[] }
 	| DownloadSection
-	| FormSection;
+	| FormSection
+	| WidgetSection;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : 0);
@@ -162,6 +178,12 @@ export function addedSection(v: unknown): AddedSection | null {
 			// No page to name, or no form on this channel: nothing to draw.
 			if (!/^[a-z0-9-]+$/.test(pageKey) || !form) return null;
 			return { template, id, pageKey, eyebrow: str(v.eyebrow), title, body: str(v.body), form, position: formSide(v.position), buttonPosition: formSide(v.buttonPosition) };
+		}
+		case 'widget': {
+			const widget = str(v.widget).trim();
+			// No widget named: nothing to draw. One this site's build does not have draws nothing too.
+			if (!/^[a-z0-9-]+$/.test(widget)) return null;
+			return { template, id, eyebrow: str(v.eyebrow), title, body: str(v.body), widget, props: isObject(v.props) ? v.props : {} };
 		}
 		default:
 			return null;

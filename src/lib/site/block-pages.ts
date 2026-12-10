@@ -204,6 +204,13 @@ function asSection(b: BlockPageBlock, pageKey = ''): Rec | null {
 			// Sorted attaches the channel's version of the form (saved-form.ts there); none = not drawn.
 			if (!pageKey || !d.form) return null;
 			return { id: b.id, template: 'form', pageKey, eyebrow: str(d.eyebrow), title: h.heading, body: h.body, form: d.form, position: d.position, buttonPosition: d.buttonPosition };
+		case 'widget': {
+			// Sorted attaches what the site draws for the widget (served-widget.ts there): only a
+			// shared widget is drawn here — the Platform site has no older copies of its own.
+			const served = isRec(d.served) ? d.served : null;
+			if (!served || served.shared !== true || typeof served.id !== 'string') return null;
+			return { id: b.id, template: 'widget', eyebrow: str(d.eyebrow), title: h.heading, body: h.body, widget: served.id, props: isRec(served.props) ? served.props : {} };
+		}
 		case 'download-form':
 			// Sorted serves this block without the file's address (download-form.ts there); the form
 			// asks for it by page key and block id once a name and email are given.
