@@ -11,22 +11,47 @@
 // visitor's own text. The visitor's keyword is only matched, stored and reported, and a theme only
 // ever selects a variant by its id.
 
-/** Which heroes a variant changes (besides /demo, which every variant changes). */
-export type KeywordShows = 'home' | 'home-platform' | 'all';
-/** The heroes that can change. `demo` is the Book a demo page, where every variant applies. */
+/** The heroes that can change. `demo` is the Book a demo page, where the words sit above the form. */
 export type KeywordPage = 'home' | 'platform' | 'problem' | 'demo';
 
 export const KEYWORD_PAGES: readonly KeywordPage[] = ['home', 'platform', 'problem', 'demo'];
 
-export const KEYWORD_SHOWS: readonly { value: KeywordShows; label: string }[] = [
-	{ value: 'home', label: 'Home page and /demo' },
-	{ value: 'home-platform', label: 'Home, /platform and /demo' },
-	{ value: 'all', label: 'Home, /platform, the problem pages and /demo' }
-];
+/** What each page is called where a person chooses them. */
+export const KEYWORD_PAGE_LABELS: Readonly<Record<KeywordPage, string>> = {
+	home: 'Home page',
+	platform: '/platform',
+	problem: 'Problem pages',
+	demo: '/demo (Book a demo)'
+};
+
+/**
+ * Where a variant shows, as stored: the pages it changes, comma separated, in KEYWORD_PAGES order
+ * ("home,platform,demo"). The three fixed choices of the first version are still read — 'home',
+ * 'home-platform' and 'all' — each with /demo, which every variant changed then.
+ */
+export const DEFAULT_KEYWORD_SHOWS = 'home,platform,demo';
+const LEGACY_SHOWS: Readonly<Record<string, readonly KeywordPage[]>> = {
+	home: ['home', 'demo'],
+	'home-platform': ['home', 'platform', 'demo'],
+	all: ['home', 'platform', 'problem', 'demo']
+};
+
+/** The pages a stored "shows" value names, in KEYWORD_PAGES order. Nothing usable → []. */
+export function keywordShowsPages(value: unknown): KeywordPage[] {
+	if (typeof value !== 'string') return [];
+	const v = value.trim().toLowerCase();
+	if (LEGACY_SHOWS[v]) return [...LEGACY_SHOWS[v]];
+	const named = new Set(v.split(/[\s,]+/));
+	return KEYWORD_PAGES.filter((p) => named.has(p));
+}
+
+/** A "shows" value in its stored form, or '' when it names no page. */
+export function formatKeywordShows(value: unknown): string {
+	return keywordShowsPages(value).join(',');
+}
 
 /** The address parameters that name a theme (a variant id), in the order they are read. */
 export const THEME_PARAMS: readonly string[] = ['theme', 'utm_theme'];
-export const DEFAULT_KEYWORD_SHOWS: KeywordShows = 'home-platform';
 
 /**
  * One variant. Every value is a string, because that is what Sorted's list editor stores. A blank
@@ -37,7 +62,8 @@ export interface KeywordVariant {
 	label: string;
 	exact: string;
 	contains: string;
-	shows: KeywordShows;
+	/** The pages it changes: see DEFAULT_KEYWORD_SHOWS. */
+	shows: string;
 	headline: string;
 	subheadline: string;
 	ctaLabel: string;
@@ -64,7 +90,7 @@ export const KEYWORD_VARIANT_SEEDS: KeywordVariant[] = [
 		label: 'Video with personal data',
 		exact: 'privacy compliance software for video with pii',
 		contains: 'video with pii\nvideo pii\nvideo privacy',
-		shows: 'home-platform',
+		shows: 'home,platform,demo',
 		headline: 'Privacy compliance software\nthat keeps up with your video',
 		subheadline: 'Keep track of the personal data in your recordings alongside everything else you hold, with one record your team can trust.',
 		ctaLabel: 'Book a demo',
@@ -77,7 +103,7 @@ export const KEYWORD_VARIANT_SEEDS: KeywordVariant[] = [
 		label: 'Best privacy management software UK',
 		exact: 'best privacy management software uk\nbest privacy management software',
 		contains: 'privacy software uk\nprivacy management uk\nuk privacy software',
-		shows: 'home-platform',
+		shows: 'home,platform,demo',
 		headline: 'Privacy management software\nbuilt in the UK',
 		subheadline: 'Made by privacy people for UK and EU teams: records, assessments and requests in one place.',
 		ctaLabel: 'Book a demo',
@@ -90,7 +116,7 @@ export const KEYWORD_VARIANT_SEEDS: KeywordVariant[] = [
 		label: 'Data privacy compliance software',
 		exact: 'data privacy compliance software\nprivacy compliance software',
 		contains: 'privacy compliance\ngdpr compliance software',
-		shows: 'home-platform',
+		shows: 'home,platform,demo',
 		headline: 'Data privacy compliance,\nwithout the spreadsheets',
 		subheadline: 'Show your compliance at any moment, with the evidence already gathered.',
 		ctaLabel: 'Book a demo',
@@ -103,7 +129,7 @@ export const KEYWORD_VARIANT_SEEDS: KeywordVariant[] = [
 		label: 'Data privacy management software',
 		exact: 'data privacy management software\nprivacy management software',
 		contains: 'privacy management\nprivacy software',
-		shows: 'home-platform',
+		shows: 'home,platform,demo',
 		headline: 'Data privacy management\nyour whole team can use',
 		subheadline: 'One place for your records, risks and requests, kept up to date by the people who know them.',
 		ctaLabel: 'Book a demo',
@@ -116,7 +142,7 @@ export const KEYWORD_VARIANT_SEEDS: KeywordVariant[] = [
 		label: 'Data privacy platform',
 		exact: 'data privacy platform\nprivacy platform',
 		contains: 'privacy platform\ndata privacy',
-		shows: 'home-platform',
+		shows: 'home,platform,demo',
 		headline: 'The data privacy platform\nbuilt around your people',
 		subheadline: 'Everything your privacy programme needs, in one place your whole organisation can use.',
 		ctaLabel: 'Book a demo',
@@ -199,11 +225,24 @@ export function keywordPhrases(text: unknown): string[] {
 	return out;
 }
 
-/** A link a variant may use: a path on the site, or https. Never `//host`, never a script. */
+/** Whether a variant's picture is a video file (played as a silent loop): by its extension. */
+export function isKeywordVideo(url: unknown): boolean {
+	return typeof url === 'string' && /\.(mp4|webm|m4v|mov)$/i.test(url.split(/[?#]/)[0]);
+}
+
+/**
+ * A link a variant may use: a path on the site, or https. Never `//host`, never a script. A plain
+ * http address is taken only on this machine (localhost, 127.0.0.1) — what Sorted's media library
+ * hands out when it runs on a laptop.
+ */
 export function isSafeKeywordLink(value: unknown): boolean {
 	if (typeof value !== 'string') return false;
 	const v = value.trim();
-	return (v.startsWith('/') && !v.startsWith('//')) || /^https:\/\/[^\s]+$/i.test(v);
+	return (
+		(v.startsWith('/') && !v.startsWith('//')) ||
+		/^https:\/\/[^\s]+$/i.test(v) ||
+		/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s]*$/i.test(v)
+	);
 }
 
 function text(v: unknown, max: number): string {
@@ -220,7 +259,7 @@ function slugId(v: string): string {
 
 /**
  * The variants from the content, in their order, never throwing. An entry with no phrase is
- * dropped; an unknown "shows" reads as home and /platform; an unsafe link or picture is blanked.
+ * dropped; a "shows" naming no page reads as home, /platform and /demo; an unsafe link or picture is blanked.
  * Ids are made unique.
  */
 export function normaliseKeywordVariants(value: unknown): KeywordVariant[] {
@@ -237,7 +276,7 @@ export function normaliseKeywordVariants(value: unknown): KeywordVariant[] {
 		let id = slugId(text(r.id, 60)) || slugId(label) || 'variant';
 		for (let n = 2; ids.has(id); n++) id = `${slugId(text(r.id, 60)) || slugId(label) || 'variant'}-${n}`;
 		ids.add(id);
-		const shows = KEYWORD_SHOWS.some((s) => s.value === r.shows) ? (r.shows as KeywordShows) : DEFAULT_KEYWORD_SHOWS;
+		const shows = formatKeywordShows(r.shows) || DEFAULT_KEYWORD_SHOWS;
 		const ctaHref = text(r.ctaHref, LIMITS.link);
 		const image = text(r.image, LIMITS.link);
 		out.push({
@@ -257,11 +296,9 @@ export function normaliseKeywordVariants(value: unknown): KeywordVariant[] {
 	return out;
 }
 
-/** Whether a variant changes this hero. Every variant changes /demo, the page with the form. */
+/** Whether a variant changes this hero: one of the pages its "shows" names. */
 export function variantShowsOn(variant: KeywordVariant, page: KeywordPage): boolean {
-	if (page === 'home' || page === 'demo') return true;
-	if (page === 'platform') return variant.shows !== 'home';
-	return variant.shows === 'all';
+	return keywordShowsPages(variant.shows).includes(page);
 }
 
 // ── Matching ────────────────────────────────────────────────────────────────
@@ -349,9 +386,11 @@ export interface KeywordHeroCopy {
 }
 
 export interface KeywordHero extends KeywordHeroCopy {
-	/** '' unless the variant has a picture. */
+	/** '' unless the variant has a picture (or a video: see isKeywordVideo). */
 	image: string;
 	imageAlt: string;
+	/** Whether `image` is a video, to be played muted and looping. */
+	imageIsVideo: boolean;
 	/** Whether anything here came from a variant. */
 	fromVariant: boolean;
 }
@@ -366,7 +405,7 @@ function fill(s: string, phrase: string): string {
  * written in the CMS.
  */
 export function heroFromVariant(match: KeywordMatch | null, own: KeywordHeroCopy): KeywordHero {
-	if (!match) return { ...own, image: '', imageAlt: '', fromVariant: false };
+	if (!match) return { ...own, image: '', imageAlt: '', imageIsVideo: false, fromVariant: false };
 	const v = match.variant;
 	const lines = v.headline
 		.split('\n')
@@ -380,6 +419,7 @@ export function heroFromVariant(match: KeywordMatch | null, own: KeywordHeroCopy
 		ctaHref: cta ? v.ctaHref : own.ctaHref,
 		image: v.image,
 		imageAlt: v.imageAlt,
+		imageIsVideo: isKeywordVideo(v.image),
 		fromVariant: true
 	};
 }

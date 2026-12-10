@@ -1,4 +1,5 @@
 <script lang="ts">
+	import KeywordHeroMedia from '$lib/components/site/KeywordHeroMedia.svelte';
 	import PreviewBlock from '$lib/components/site/PreviewBlock.svelte';
 	import { page as route } from '$app/state';
 	import SeoHead from './SeoHead.svelte';
@@ -104,7 +105,7 @@
 {/snippet}
 
 {#snippet kwPicture()}
-	<img src={kwImage} alt={kw.hero.imageAlt} class="block h-auto w-full rounded-2xl" fetchpriority="high" />
+	<KeywordHeroMedia src={kwImage} alt={kw.hero.imageAlt} isVideo={kw.hero.imageIsVideo} class="block h-auto w-full rounded-2xl" />
 {/snippet}
 
 <!-- The way to the other problem pages: right of the hero text, under the video when there is one. -->
