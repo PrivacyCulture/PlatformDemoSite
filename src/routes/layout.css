@@ -521,6 +521,7 @@ html.loading {
    is drawn. Hidden (space kept), never removed, so nothing moves when the words appear. */
 :root.kw-pending-home [data-kw-slot='home'],
 :root.kw-pending-platform [data-kw-slot='platform'],
-:root.kw-pending-problem [data-kw-slot='problem'] {
+:root.kw-pending-problem [data-kw-slot='problem'],
+:root.kw-pending-demo [data-kw-slot='demo'] {
 	visibility: hidden;
 }

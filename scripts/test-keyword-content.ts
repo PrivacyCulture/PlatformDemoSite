@@ -15,7 +15,11 @@ import {
 	keywordTestUrl,
 	KEYWORD_VARIANT_SEEDS,
 	matchKeyword,
+	matchVisit,
 	nextKeywordRecord,
+	sanitiseThemeId,
+	themeUrl,
+	variantShowsOn,
 	normaliseKeywordVariants,
 	readKeywordRecord,
 	sanitiseKeyword,
@@ -33,7 +37,7 @@ function eq(name: string, actual: unknown, expected: unknown) {
 	check(name, JSON.stringify(actual) === JSON.stringify(expected), `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
 }
 
-const MODULE_SHA256 = '2b3402eed2e9f1bfa1d55d6ecced508b10cfaa9ed2b8e9c16bc8c22df95e83b1';
+const MODULE_SHA256 = '312cd47ea3b7ab5aaf354b1d0a69d36ecac14da030bd8b0852f31a4ee116ab6c';
 const sha = createHash('sha256').update(readFileSync(new URL('../src/lib/site/keyword-content.ts', import.meta.url), 'utf8')).digest('hex');
 check('keyword-content.ts is the same file Sorted has', sha === MODULE_SHA256, `now ${sha}`);
 
@@ -139,6 +143,7 @@ const now = new Date('2026-12-01T10:00:00Z');
 const rec = keywordRecordFromSearch('?utm_source=google&utm_medium=cpc&utm_campaign=123&utm_term=data+privacy+platform&utm_content=abc', now);
 eq('an address with utm_term makes a record', rec, {
 	term: 'data privacy platform',
+	theme: '',
 	source: 'google',
 	medium: 'cpc',
 	campaign: '123',
@@ -178,6 +183,42 @@ eq('the email rows', keywordRows({ term: 'data privacy', campaign: '123', varian
 ]);
 eq('no keyword, no rows', keywordRows(null), []);
 eq('a keyword with no variant says so', keywordRows({ term: 'gdpr training', campaign: '', variantId: '', matchedPattern: '' })[1][1], 'None, the page showed its own words');
+
+console.log('A theme named by the link');
+eq('a theme is cleaned to an id', sanitiseThemeId(' Video-PII '), 'video-pii');
+eq('a theme loses markup', sanitiseThemeId('<b>x</b>'), 'b-x-b');
+eq('not a string is no theme', sanitiseThemeId(3), '');
+const themed = keywordRecordFromSearch('?theme=best-uk', new Date('2026-12-10T10:00:00Z'));
+eq('an address with only a theme is a visit', themed && { term: themed.term, theme: themed.theme }, { term: '', theme: 'best-uk' });
+eq('utm_theme is read too', keywordRecordFromSearch('?utm_theme=video-pii')?.theme, 'video-pii');
+eq('theme wins over utm_theme', keywordRecordFromSearch('?utm_theme=a&theme=b')?.theme, 'b');
+eq('no term and no theme is no visit', keywordRecordFromSearch('?utm_source=linkedin'), null);
+const seeds = normaliseKeywordVariants(KEYWORD_VARIANT_SEEDS);
+eq('a theme picks its variant on /demo', matchVisit({ term: '', theme: 'best-uk' }, seeds, 'demo')?.variant.id, 'best-uk');
+eq('a theme match says so', matchVisit({ term: '', theme: 'best-uk' }, seeds, 'demo')?.matchType, 'theme');
+eq('{keyword} for a theme is its first exact keyword as written', matchVisit({ term: '', theme: 'best-uk' }, seeds, 'demo')?.matchedPhrase, 'best privacy management software uk');
+eq('a theme beats the keyword', matchVisit({ term: 'data privacy platform', theme: 'best-uk' }, seeds, 'home')?.variant.id, 'best-uk');
+eq('a theme where its variant does not show gives the page its own words, not another variant', matchVisit({ term: 'data privacy platform', theme: 'best-uk' }, seeds, 'problem'), null);
+eq('an unknown theme falls back to the keyword', matchVisit({ term: 'data privacy platform', theme: 'nope' }, seeds, 'demo')?.variant.id, 'data-privacy-platform');
+eq('no record, no match', matchVisit(null, seeds, 'demo'), null);
+check('every variant shows on /demo', seeds.every((v) => variantShowsOn(v, 'demo')));
+eq('a keyword matches on /demo whatever the variant shows on', matchKeyword('data privacy platform', seeds, 'demo')?.variant.id, 'data-privacy-platform');
+const stored = readKeywordRecord(JSON.stringify({ theme: 'best-uk', pages: ['home', 'demo', 'nope'] }));
+eq('a stored theme-only record is read back', stored && { term: stored.term, theme: stored.theme, pages: stored.pages }, { term: '', theme: 'best-uk', pages: ['home', 'demo'] });
+eq('a stored record with a bad theme and no term is nothing', readKeywordRecord(JSON.stringify({ theme: '!!!' })), null);
+eq('a new theme replaces a kept keyword', nextKeywordRecord(readKeywordRecord(JSON.stringify({ term: 'data privacy' })), '?theme=best-uk')?.theme, 'best-uk');
+eq('the theme link', themeUrl('https://platform.example/', 'Best-UK'), 'https://platform.example/demo?theme=best-uk');
+eq('a theme-only booking is kept', bookingKeywordFromUnknown({ theme: 'Best-UK', variantId: 'best-uk' }), {
+	term: '',
+	theme: 'best-uk',
+	campaign: '',
+	variantId: 'best-uk',
+	matchedPattern: ''
+});
+eq('a theme booking in the email', keywordRows({ term: '', theme: 'best-uk', campaign: '42', variantId: 'best-uk', matchedPattern: '' }), [
+	['Theme', 'best-uk (campaign 42)'],
+	['Keyword variant', 'best-uk, chosen by the link']
+]);
 
 console.log(failures ? `\n${failures} failed` : '\nAll passed');
 process.exit(failures ? 1 : 0);

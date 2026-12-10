@@ -116,18 +116,20 @@ A visitor who arrives from a Google ad sees hero words chosen for the keyword th
 3. Then **containing** phrases, variant by variant in the list's order: the first variant with a phrase in the keyword as whole words wins ("app" does not match "apple"). Put the most specific variants at the top.
 4. No match, or no keyword: the page's own words.
 
+**Themes and the demo page.** A link can name a variant outright with `?theme=<variant id>` (or `utm_theme`) — for links with no search keyword: LinkedIn ads, emails, a Google ad whose final URL is /demo. A theme that names a variant wins over any keyword; on a page where that variant does not show, the page keeps its own words (it never falls back to a different variant); a theme no variant has is ignored and the keyword is matched as usual. Every variant also changes **/demo**, whatever it is set to show on: its headline, line and picture sit above the Book a demo form (its button is not used there — the form is the action). Each variant's id, and its `/demo?theme=…` link, is shown in Sorted under the variant and in the Try a keyword panel; renaming a variant keeps its id.
+
 The starter set (used until the list is first saved in Sorted) is `KEYWORD_VARIANT_SEEDS` in the same file. A developer changing it copies the file to the other repo and updates both tests' `MODULE_SHA256`.
 
-**How it is shown** ([keyword-session.svelte.ts](src/lib/site/keyword-session.svelte.ts)): the landing request is rendered with the variant on the server, so there is nothing to swap. The keyword is kept for the visit in sessionStorage (`pc_kw`; a new `utm_term` replaces it), so later pages show the same variant: a client-side navigation renders it at once, and on a full reload a few lines in `app.html` hide the heroes it changes until the page has put it in place (1.5s at most). The visitor's keyword is never written into the page; it is only matched, stored and reported. The Begin button on the home page always starts the journey; a variant's button replaces the Show me link there.
+**How it is shown** ([keyword-session.svelte.ts](src/lib/site/keyword-session.svelte.ts)): the landing request is rendered with the variant on the server, so there is nothing to swap. The keyword (or theme) is kept for the visit in sessionStorage (`pc_kw`; a new `utm_term` or theme replaces it), so later pages show the same variant: a client-side navigation renders it at once, and on a full reload a few lines in `app.html` hide the heroes it changes until the page has put it in place (1.5s at most). The visitor's keyword is never written into the page; it is only matched, stored and reported. The Begin button on the home page always starts the journey; a variant's button replaces the Show me link there.
 
 **Tracking:** [ga4.ts](src/lib/site/ga4.ts) sends GA4 events only after Statistics consent (an event raised before is held until the visitor accepts, and dropped if they decline):
 
 | Event | Parameters |
 |---|---|
-| `keyword_content_served` | `variant_id`, `matched_pattern`, `match_type` (exact/contains), `page_type` (home/platform/problem), `utm_term`, `utm_campaign` |
-| `demo_qualified`, `demo_booked` | `utm_term`, `utm_campaign`, `variant_id` |
+| `keyword_content_served` | `variant_id`, `matched_pattern`, `match_type` (exact/contains/theme), `page_type` (home/platform/problem/demo), `utm_term`, `utm_campaign`, `theme` |
+| `demo_qualified`, `demo_booked` | `utm_term`, `utm_campaign`, `variant_id`, `theme` |
 
-Register those parameters as event-scoped custom dimensions in GA4 Admin, and mark `demo_booked` as a key event. A booking also sends the keyword to `/api/demo/book`: it is saved on the HubSpot contact as `pc_demo_search_keyword` and `pc_demo_keyword_variant` (create both as single-line text contact properties; until then they are skipped) and shown as *Search keyword* and *Keyword variant* in the team's email.
+Register those parameters as event-scoped custom dimensions in GA4 Admin, and mark `demo_booked` as a key event. A booking also sends the keyword to `/api/demo/book`: it is saved on the HubSpot contact as `pc_demo_search_keyword` and `pc_demo_keyword_variant` (create both as single-line text contact properties; until then they are skipped) and shown as *Search keyword* and *Keyword variant* in the team's email. A booking that came with a theme and no keyword sets `pc_demo_keyword_variant` only, and the email shows a *Theme* row.
 
 **Google Ads tracking template** (account, campaign or ad group level):
 
@@ -149,6 +151,9 @@ If a final URL already has a query string, use `{lpurl}&utm_source=…` instead 
 | `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=cheap+privacy+platform` | Data privacy platform (contains "privacy platform") |
 | `/?utm_source=google&utm_medium=cpc&utm_campaign=test&utm_term=gdpr+training` | none — the page's own words |
 | `/?utm_term=%3Cscript%3Ealert(1)%3C%2Fscript%3E` | none — cleaned to plain words, never drawn |
+| `/demo?theme=best-uk` | Best privacy management software UK (theme), above the form |
+| `/demo?theme=best-uk&utm_term=data+privacy+platform` | Best privacy management software UK — the theme wins |
+| `/demo?theme=nope&utm_term=data+privacy+platform` | Data privacy platform — unknown theme, keyword matched |
 
 A link opened this way counts as a keyword visit for the rest of that browser tab; open a new tab (or clear the site's session storage) to see the default again.
 

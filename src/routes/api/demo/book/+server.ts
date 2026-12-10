@@ -172,14 +172,10 @@ export const POST: RequestHandler = async ({ request, url }) => {
 				[HUBSPOT_CONTACT_PROPS.bookingWebsite]: source.website,
 				[HUBSPOT_CONTACT_PROPS.bookingPage]: source.bookingPage,
 				[HUBSPOT_CONTACT_PROPS.cameFromPage]: source.cameFrom,
-				// Only when this visit came from an ad with a keyword: a booking without one leaves
-				// the last keyword in place rather than blanking it.
-				...(keyword
-					? {
-							[HUBSPOT_CONTACT_PROPS.searchKeyword]: keyword.term,
-							[HUBSPOT_CONTACT_PROPS.keywordVariant]: keyword.variantId || 'none'
-						}
-					: {})
+				// Only when this visit came from an ad with a keyword or a theme: a booking without one
+				// leaves the last value in place rather than blanking it.
+				...(keyword?.term ? { [HUBSPOT_CONTACT_PROPS.searchKeyword]: keyword.term } : {}),
+				...(keyword ? { [HUBSPOT_CONTACT_PROPS.keywordVariant]: keyword.variantId || 'none' } : {})
 			};
 
 			// First touch is never overwritten. If the contact cannot be read to check, the

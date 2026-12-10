@@ -1,5 +1,5 @@
 // Keyword-aware content: which hero copy a visitor sees, from the search keyword of the ad that
-// brought them (utm_term). Edited in Sorted (Website → Platform → Site settings → Search keyword
+// brought them (utm_term), or from a theme the link names outright (?theme=<variant id>). Edited in Sorted (Website → Platform → Site settings → Search keyword
 // content), served to the site as site.keywordVariants, obeyed by the site.
 //
 // THIS FILE IS SHARED BYTE FOR BYTE with Sorted (pcl-abm/src/lib/keyword-content.ts) and the site
@@ -8,20 +8,24 @@
 //
 // The one safety rule: nothing a visitor puts in the address is ever drawn on the page. A variant's
 // words come from the CMS, and {keyword} in them becomes the phrase as written in the CMS, never the
-// visitor's own text. The visitor's keyword is only matched, stored and reported.
+// visitor's own text. The visitor's keyword is only matched, stored and reported, and a theme only
+// ever selects a variant by its id.
 
-/** Which heroes a variant changes. */
+/** Which heroes a variant changes (besides /demo, which every variant changes). */
 export type KeywordShows = 'home' | 'home-platform' | 'all';
-/** The heroes that can change. */
-export type KeywordPage = 'home' | 'platform' | 'problem';
+/** The heroes that can change. `demo` is the Book a demo page, where every variant applies. */
+export type KeywordPage = 'home' | 'platform' | 'problem' | 'demo';
 
-export const KEYWORD_PAGES: readonly KeywordPage[] = ['home', 'platform', 'problem'];
+export const KEYWORD_PAGES: readonly KeywordPage[] = ['home', 'platform', 'problem', 'demo'];
 
 export const KEYWORD_SHOWS: readonly { value: KeywordShows; label: string }[] = [
-	{ value: 'home', label: 'Home page only' },
-	{ value: 'home-platform', label: 'Home and /platform' },
-	{ value: 'all', label: 'Home, /platform and the problem pages' }
+	{ value: 'home', label: 'Home page and /demo' },
+	{ value: 'home-platform', label: 'Home, /platform and /demo' },
+	{ value: 'all', label: 'Home, /platform, the problem pages and /demo' }
 ];
+
+/** The address parameters that name a theme (a variant id), in the order they are read. */
+export const THEME_PARAMS: readonly string[] = ['theme', 'utm_theme'];
 export const DEFAULT_KEYWORD_SHOWS: KeywordShows = 'home-platform';
 
 /**
@@ -171,6 +175,19 @@ export function sanitiseUtmValue(raw: unknown): string {
 	return clean(raw, /[^\p{L}\p{N}\s._-]/gu);
 }
 
+/** A theme as an address names it: a variant id — lowercase letters, numbers and hyphens, at most 60. */
+export function sanitiseThemeId(raw: unknown): string {
+	if (typeof raw !== 'string') return '';
+	return decodeOnce(raw.slice(0, 200))
+		.trim()
+		.toLowerCase()
+		.replace(/[^a-z0-9-]+/g, '-')
+		.replace(/-{2,}/g, '-')
+		.replace(/^-+|-+$/g, '')
+		.slice(0, 60)
+		.replace(/-+$/, '');
+}
+
 /** The phrases in an exact or contains box: one a line, cleaned like a keyword, each once. */
 export function keywordPhrases(text: unknown): string[] {
 	if (typeof text !== 'string') return [];
@@ -240,9 +257,9 @@ export function normaliseKeywordVariants(value: unknown): KeywordVariant[] {
 	return out;
 }
 
-/** Whether a variant changes this hero. */
+/** Whether a variant changes this hero. Every variant changes /demo, the page with the form. */
 export function variantShowsOn(variant: KeywordVariant, page: KeywordPage): boolean {
-	if (page === 'home') return true;
+	if (page === 'home' || page === 'demo') return true;
 	if (page === 'platform') return variant.shows !== 'home';
 	return variant.shows === 'all';
 }
@@ -251,11 +268,12 @@ export function variantShowsOn(variant: KeywordVariant, page: KeywordPage): bool
 
 export interface KeywordMatch {
 	variant: KeywordVariant;
-	/** The phrase that matched, cleaned as a keyword (what GA is told). */
+	/** The phrase that matched, cleaned as a keyword (what GA is told). '' for a theme. */
 	matchedPattern: string;
-	/** The same phrase as written in the CMS (what {keyword} becomes). */
+	/** The same phrase as written in the CMS (what {keyword} becomes). For a theme: the variant's
+	 *  first exact keyword, else its first "containing" one, else its name. */
 	matchedPhrase: string;
-	matchType: 'exact' | 'contains';
+	matchType: 'exact' | 'contains' | 'theme';
 }
 
 function writtenPhrase(box: string, pattern: string): string {
@@ -284,6 +302,41 @@ export function matchKeyword(term: unknown, variants: readonly KeywordVariant[],
 		if (hit) return { variant, matchedPattern: hit, matchedPhrase: writtenPhrase(variant.contains, hit), matchType: 'contains' };
 	}
 	return null;
+}
+
+/** What {keyword} becomes when a variant is chosen by theme rather than by a phrase. */
+function themePhrase(variant: KeywordVariant): string {
+	for (const box of [variant.exact, variant.contains]) {
+		const first = box.split(/\r?\n/).map((l) => l.trim().replace(/\s+/g, ' ')).find((l) => sanitiseKeyword(l));
+		if (first) return first;
+	}
+	return variant.label;
+}
+
+/** The variant a theme names, by id, or null when no variant has that id. */
+export function variantForTheme(theme: unknown, variants: readonly KeywordVariant[]): KeywordVariant | null {
+	const id = sanitiseThemeId(theme);
+	return id ? (variants.find((v) => v.id === id) ?? null) : null;
+}
+
+/**
+ * The variant for a visit on this hero, or null. A theme that names a variant wins outright: that
+ * variant, or the page's own words where it does not show — never another variant picked by the
+ * keyword. A theme no variant has is ignored, and the keyword is matched as usual.
+ */
+export function matchVisit(
+	record: { term?: unknown; theme?: unknown } | null,
+	variants: readonly KeywordVariant[],
+	page: KeywordPage
+): KeywordMatch | null {
+	if (!record) return null;
+	const chosen = variantForTheme(record.theme, variants);
+	if (chosen) {
+		return variantShowsOn(chosen, page)
+			? { variant: chosen, matchedPattern: '', matchedPhrase: themePhrase(chosen), matchType: 'theme' }
+			: null;
+	}
+	return matchKeyword(record.term, variants, page);
 }
 
 // ── What the hero shows ─────────────────────────────────────────────────────
@@ -335,7 +388,10 @@ export function heroFromVariant(match: KeywordMatch | null, own: KeywordHeroCopy
 
 /** The keyword and campaign of the visit, kept in sessionStorage. Every value already cleaned. */
 export interface KeywordRecord {
+	/** The search keyword; '' when the visit came with a theme only. */
 	term: string;
+	/** The theme the link named (a variant id); '' when none. */
+	theme: string;
 	source: string;
 	medium: string;
 	campaign: string;
@@ -347,13 +403,24 @@ export interface KeywordRecord {
 	pages?: KeywordPage[];
 }
 
-/** The record an address carries: only when it has a usable utm_term. */
+/** The theme an address names, or ''. */
+export function themeFromSearch(params: URLSearchParams): string {
+	for (const name of THEME_PARAMS) {
+		const id = sanitiseThemeId(params.get(name));
+		if (id) return id;
+	}
+	return '';
+}
+
+/** The record an address carries: only when it has a usable utm_term or theme. */
 export function keywordRecordFromSearch(search: string | URLSearchParams, now: Date = new Date()): KeywordRecord | null {
 	const params = typeof search === 'string' ? new URLSearchParams(search) : search;
 	const term = sanitiseKeyword(params.get('utm_term'));
-	if (!term) return null;
+	const theme = themeFromSearch(params);
+	if (!term && !theme) return null;
 	return {
 		term,
+		theme,
 		source: sanitiseUtmValue(params.get('utm_source')),
 		medium: sanitiseUtmValue(params.get('utm_medium')),
 		campaign: sanitiseUtmValue(params.get('utm_campaign')),
@@ -375,9 +442,11 @@ export function readKeywordRecord(raw: unknown): KeywordRecord | null {
 	if (typeof v !== 'object' || v === null) return null;
 	const r = v as Record<string, unknown>;
 	const term = sanitiseKeyword(r.term);
-	if (!term) return null;
+	const theme = sanitiseThemeId(r.theme);
+	if (!term && !theme) return null;
 	return {
 		term,
+		theme,
 		source: sanitiseUtmValue(r.source),
 		medium: sanitiseUtmValue(r.medium),
 		campaign: sanitiseUtmValue(r.campaign),
@@ -389,7 +458,7 @@ export function readKeywordRecord(raw: unknown): KeywordRecord | null {
 	};
 }
 
-/** A utm_term in the address replaces what is kept; without one, what is kept stays. */
+/** A utm_term or theme in the address replaces what is kept; without either, what is kept stays. */
 export function nextKeywordRecord(stored: KeywordRecord | null, search: string | URLSearchParams, now: Date = new Date()): KeywordRecord | null {
 	return keywordRecordFromSearch(search, now) ?? stored;
 }
@@ -423,4 +492,9 @@ export function keywordTestUrl(base: string, phrase: string, path = '/'): string
 		utm_term: phrase
 	});
 	return `${base.replace(/\/+$/, '')}${path}?${params.toString()}`;
+}
+
+/** The link that shows a variant by theme: /demo by default, the page with the form. */
+export function themeUrl(base: string, id: string, path = '/demo'): string {
+	return `${base.replace(/\/+$/, '')}${path}?${new URLSearchParams({ theme: sanitiseThemeId(id) }).toString()}`;
 }

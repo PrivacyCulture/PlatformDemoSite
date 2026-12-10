@@ -19,12 +19,12 @@
 		<script>
 		(function () {
 			try {
-				if (/[?&]utm_term=/.test(location.search)) return;
+				if (/[?&](utm_term|theme|utm_theme)=/.test(location.search)) return;
 				var r = JSON.parse(sessionStorage.getItem('pc_kw') || 'null');
 				if (!r || !r.pages || !r.pages.length) return;
 				var d = document.documentElement;
 				var names = [];
-				['home', 'platform', 'problem'].forEach(function (p) {
+				['home', 'platform', 'problem', 'demo'].forEach(function (p) {
 					if (r.pages.indexOf(p) !== -1) names.push('kw-pending-' + p);
 				});
 				names.forEach(function (n) { d.classList.add(n); });
