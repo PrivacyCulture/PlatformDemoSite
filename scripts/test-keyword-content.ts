@@ -20,6 +20,8 @@ import {
 	sanitiseThemeId,
 	themeUrl,
 	variantShowsOn,
+	keywordShowsPages,
+	isKeywordVideo,
 	normaliseKeywordVariants,
 	readKeywordRecord,
 	sanitiseKeyword,
@@ -37,7 +39,7 @@ function eq(name: string, actual: unknown, expected: unknown) {
 	check(name, JSON.stringify(actual) === JSON.stringify(expected), `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
 }
 
-const MODULE_SHA256 = '312cd47ea3b7ab5aaf354b1d0a69d36ecac14da030bd8b0852f31a4ee116ab6c';
+const MODULE_SHA256 = '56e7194b48c47d8aababcef92837fd7e2438c9fe25e98ea73b3dec475288e065';
 const sha = createHash('sha256').update(readFileSync(new URL('../src/lib/site/keyword-content.ts', import.meta.url), 'utf8')).digest('hex');
 check('keyword-content.ts is the same file Sorted has', sha === MODULE_SHA256, `now ${sha}`);
 
@@ -67,6 +69,10 @@ eq('one phrase a line, cleaned, each once', keywordPhrases('Data Privacy\n\ndata
 check('a path is a safe link', isSafeKeywordLink('/demo'));
 check('https is a safe link', isSafeKeywordLink('https://example.com/x'));
 check('// is not', !isSafeKeywordLink('//evil.example'));
+check('a media-library file on a laptop copy of Sorted is safe', isSafeKeywordLink('http://localhost:5173/api/platform-media/file/clips/a.mp4'));
+check('127.0.0.1 too', isSafeKeywordLink('http://127.0.0.1:5199/x.png'));
+check('plain http anywhere else is not', !isSafeKeywordLink('http://example.com/x.png'));
+check('a lookalike localhost host is not', !isSafeKeywordLink('http://localhost.evil.example/x.png'));
 check('javascript: is not', !isSafeKeywordLink('javascript:alert(1)'));
 check('http is not', !isSafeKeywordLink('http://example.com'));
 
@@ -85,7 +91,7 @@ const messy = normaliseKeywordVariants([
 ]);
 eq('an entry with no phrase, and junk, are dropped', messy.map((v) => v.label), ['A', 'A']);
 eq('ids are made unique', messy.map((v) => v.id), ['a', 'a-2']);
-eq('an unknown "shows" is home and /platform', messy[0].shows, 'home-platform');
+eq('an unknown "shows" is home, /platform and /demo', messy[0].shows, 'home,platform,demo');
 eq('an unsafe link and picture are blanked', [messy[0].ctaHref, messy[0].image], ['', '']);
 eq('not a list is no variants', normaliseKeywordVariants({}), []);
 
@@ -121,7 +127,7 @@ eq('seed: a contains case', matchKeyword('cheap privacy platform', KEYWORD_VARIA
 
 console.log('What the hero shows');
 const own = { headlineLines: ['Own title'], subheadline: 'Own line', ctaLabel: 'Show me', ctaHref: '/platform' };
-eq('no match is the page exactly as it is', heroFromVariant(null, own), { ...own, image: '', imageAlt: '', fromVariant: false });
+eq('no match is the page exactly as it is', heroFromVariant(null, own), { ...own, image: '', imageAlt: '', imageIsVideo: false, fromVariant: false });
 const blank = matchKeyword('x', [v({ id: 'blank', exact: 'x', headline: '' })], 'home');
 eq('blank fields keep the page\'s own', heroFromVariant(blank, own).headlineLines, ['Own title']);
 eq('… the line too', heroFromVariant(blank, own).subheadline, 'Own line');
@@ -201,7 +207,22 @@ eq('a theme beats the keyword', matchVisit({ term: 'data privacy platform', them
 eq('a theme where its variant does not show gives the page its own words, not another variant', matchVisit({ term: 'data privacy platform', theme: 'best-uk' }, seeds, 'problem'), null);
 eq('an unknown theme falls back to the keyword', matchVisit({ term: 'data privacy platform', theme: 'nope' }, seeds, 'demo')?.variant.id, 'data-privacy-platform');
 eq('no record, no match', matchVisit(null, seeds, 'demo'), null);
-check('every variant shows on /demo', seeds.every((v) => variantShowsOn(v, 'demo')));
+check('every starter variant shows on /demo', seeds.every((v) => variantShowsOn(v, 'demo')));
+console.log('Shows on: the pages ticked in Sorted');
+eq('the stored form lists pages in order', keywordShowsPages('demo, home'), ['home', 'demo']);
+eq('the first version\'s "home" still means home and /demo', keywordShowsPages('home'), ['home', 'demo']);
+eq('"home-platform" means home, /platform and /demo', keywordShowsPages('home-platform'), ['home', 'platform', 'demo']);
+eq('"all" means every page', keywordShowsPages('all'), ['home', 'platform', 'problem', 'demo']);
+const demoOnly = normaliseKeywordVariants([{ label: 'Demo only', exact: 'gdpr software', shows: 'demo', headline: 'H' }]);
+check('a variant ticked for /demo only shows there', variantShowsOn(demoOnly[0], 'demo') && !variantShowsOn(demoOnly[0], 'home') && !variantShowsOn(demoOnly[0], 'platform'));
+eq('… its keyword leaves the home page alone', matchKeyword('gdpr software', demoOnly, 'home'), null);
+eq('… a theme for it leaves the home page alone', matchVisit({ term: '', theme: 'demo-only' }, demoOnly, 'home'), null);
+const problemOnly = normaliseKeywordVariants([{ label: 'P', exact: 'dsar', shows: 'problem', headline: 'H' }]);
+eq('a variant can leave /demo alone', matchKeyword('dsar', problemOnly, 'demo'), null);
+check('… and show on the problem pages', !!matchKeyword('dsar', problemOnly, 'problem'));
+console.log('A video in place of the picture');
+check('an mp4 is a video', isKeywordVideo('/api/platform-media/file/clips/a.mp4'));
+check('a png is a picture', !isKeywordVideo('/Images/a.png'));
 eq('a keyword matches on /demo whatever the variant shows on', matchKeyword('data privacy platform', seeds, 'demo')?.variant.id, 'data-privacy-platform');
 const stored = readKeywordRecord(JSON.stringify({ theme: 'best-uk', pages: ['home', 'demo', 'nope'] }));
 eq('a stored theme-only record is read back', stored && { term: stored.term, theme: stored.theme, pages: stored.pages }, { term: '', theme: 'best-uk', pages: ['home', 'demo'] });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import KeywordHeroMedia from '$lib/components/site/KeywordHeroMedia.svelte';
 	import PreviewBlock from '$lib/components/site/PreviewBlock.svelte';
 	import { page } from '$app/state';
 	import { SIZES, imageSize, responsive } from '$lib/site/images';
@@ -118,7 +119,7 @@
 	{#if demoFormBeside}
 		<HeroDemoForm />
 	{:else if kwImage}
-		<img src={kwImage} alt={kw.hero.imageAlt} class="block h-auto w-full rounded-2xl" fetchpriority="high" />
+		<KeywordHeroMedia src={kwImage} alt={kw.hero.imageAlt} isVideo={kw.hero.imageIsVideo} class="block h-auto w-full rounded-2xl" />
 	{:else}
 		<ExplainerVideo bind:this={explainer} compact {...explainerProps} />
 	{/if}

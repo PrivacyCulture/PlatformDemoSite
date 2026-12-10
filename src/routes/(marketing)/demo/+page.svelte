@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SeoHead from '$lib/components/site/SeoHead.svelte';
+	import KeywordHeroMedia from '$lib/components/site/KeywordHeroMedia.svelte';
 	import { metaKeywords } from '$lib/site/seo';
 	import { onMount } from 'svelte';
 	import { pushState } from '$app/navigation';
@@ -193,13 +194,12 @@
 	{#if formBeside}
 		<div class="demo-reveal min-w-0" style="animation-delay: 240ms">{@render bookingCard()}</div>
 	{:else if heroImage}
-		<img
+		<KeywordHeroMedia
 			src={heroImage}
 			alt={kw.hero.imageAlt}
-			class="demo-reveal w-full rounded-2xl border border-ink/10 shadow-[0_20px_60px_rgba(11,18,32,0.08)]"
+			isVideo={kw.hero.imageIsVideo}
+			class="demo-reveal block w-full rounded-2xl border border-ink/10 shadow-[0_20px_60px_rgba(11,18,32,0.08)]"
 			style="animation-delay: 240ms"
-			loading="eager"
-			decoding="async"
 		/>
 	{/if}
 </section>
