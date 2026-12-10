@@ -43,6 +43,12 @@ ok('the button sits left unless told', (addedSection({ id: 'b1', template: 'form
 ok('a section with no form is not drawn', addedSection({ id: 'b1', template: 'form', pageKey: 'platform', form: null }), null);
 ok('a section with no page is not drawn', addedSection({ id: 'b1', template: 'form', pageKey: '', form: served }), null);
 
+{
+	ok('a consent form has no notice', form.notice, '');
+	const li = readSavedForm({ ...served, askConsent: true, lawfulBasis: 'legitimate_interest', notice: 'We will email you.' })!;
+	ok('legitimate interest: no tick box, its notice', [li.askConsent, li.notice], [false, 'We will email you.']);
+	ok('legitimate interest with no wording: the default notice', readSavedForm({ ...served, lawfulBasis: 'legitimate_interest' })!.notice.startsWith('Privacy Culture will use'), true);
+}
 if (failures.length) {
 	console.error(`saved form: ${passed} passed, ${failures.length} failed`);
 	for (const f of failures) console.error(`  ✗ ${f}`);

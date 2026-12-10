@@ -183,7 +183,11 @@
 				Website
 				<input tabindex="-1" autocomplete="off" bind:value={website} />
 			</label>
-			{#if form.askConsent}
+			{#if form.notice}
+				<p class="text-[13px] leading-relaxed font-light text-ink/75">
+					{form.notice} See our <a href="/privacy-policy" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-ink">privacy policy</a>.
+				</p>
+			{:else if form.askConsent}
 				<label class="{labelClass} flex cursor-pointer items-start gap-2.5">
 					<input type="checkbox" bind:checked={consent} class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-lens" />
 					<span class="font-light">{form.consentLabel}</span>

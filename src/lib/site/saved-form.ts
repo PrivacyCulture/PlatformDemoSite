@@ -36,7 +36,13 @@ export type SavedFormView = {
 	redirectUrl: string;
 	askConsent: boolean;
 	consentLabel: string;
+	/** Legitimate interest: the notice shown in place of the tick box; '' on a consent form. */
+	notice: string;
 };
+
+/** Shown on a legitimate-interest form when Sorted sends no wording of its own (keep in step with Sorted's FORM_DEFAULTS.notice). */
+export const LEGITIMATE_INTEREST_NOTICE =
+	'Privacy Culture will use the details you give here to reply to you, and may send you occasional updates about our services that we think are relevant to your work. You can unsubscribe at any time.';
 
 export type SavedFormAnswers = Record<string, string | string[]>;
 
@@ -89,8 +95,10 @@ export function readSavedForm(v: unknown): SavedFormView | null {
 		submitLabel: str(v.submitLabel).trim() || 'Send',
 		thankYou: str(v.thankYou).trim() || 'Thank you — we have your message and will be in touch.',
 		redirectUrl: safeRedirect(v.redirectUrl),
-		askConsent: v.askConsent === true,
-		consentLabel: str(v.consentLabel).trim() || 'Send me occasional updates from Privacy Culture. You can unsubscribe at any time.'
+		// Legitimate interest (set on the form in Sorted): no tick box, a notice in its place.
+		askConsent: v.lawfulBasis !== 'legitimate_interest' && v.askConsent === true,
+		consentLabel: str(v.consentLabel).trim() || 'Send me occasional updates from Privacy Culture. You can unsubscribe at any time.',
+		notice: v.lawfulBasis === 'legitimate_interest' ? str(v.notice).trim() || LEGITIMATE_INTEREST_NOTICE : ''
 	};
 }
 
