@@ -9,7 +9,7 @@
 	import { captureUtmsFromLocation } from '$lib/demo/utm';
 	import { trackConversion } from '$lib/site/linkedin-tag';
 	import { gaEvent } from '$lib/site/ga4';
-	import { keywordGaParams } from '$lib/site/keyword-session.svelte';
+	import { getKeywordContent, keywordGaParams, reportKeywordServed } from '$lib/site/keyword-session.svelte';
 	import { site } from '$lib/site/content';
 	import { pages, pageTitle } from '$lib/content';
 
@@ -44,6 +44,23 @@
 	}
 
 	const stepCopy = $derived(copy.steps[step]);
+
+	// The theme of the visit (?theme=<variant id>, or the ad's search keyword) picks the headline,
+	// line and picture above the form; without one the page shows its own words. Every variant
+	// applies here — the form is what every ad leads to. Its button is not used: the form is the action.
+	const kw = $derived(
+		getKeywordContent('demo', {
+			headlineLines: [copy.hero.title],
+			subheadline: copy.hero.body,
+			ctaLabel: '',
+			ctaHref: ''
+		})
+	);
+	$effect(() => reportKeywordServed(kw, 'demo'));
+	// "Show the Book a demo form beside the copy" in Sorted's page builder: the booking form moves up
+	// beside the hero's words (and a theme's picture gives way to it), the list of what they get under them.
+	const formBeside = $derived((copy.hero as { sharedElement?: unknown }).sharedElement === 'demo-form');
+	const heroImage = $derived(formBeside ? '' : kw.hero.image);
 </script>
 
 <SeoHead
@@ -52,35 +69,7 @@
 	keywords={metaKeywords(copy.meta)}
 />
 
-<!-- One composition: brand + one idea + one sentence. Form is the action below. -->
-<section class="demo-hero relative w-full pt-4 sm:pt-8">
-	<p
-		class="demo-reveal mb-5 text-[13px] font-semibold tracking-[0.02em] text-heading"
-		style="animation-delay: 0ms"
-	>
-		{site.brand}
-	</p>
-	<h1
-		class="demo-reveal max-w-[14ch] text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02] font-bold tracking-tight text-heading"
-		style="animation-delay: 80ms"
-	>
-		{copy.hero.title}
-	</h1>
-	<p
-		class="demo-reveal mt-6 max-w-[38ch] text-[17px] leading-relaxed font-light text-ink/70 sm:text-[18px]"
-		style="animation-delay: 160ms"
-	>
-		{copy.hero.body}
-	</p>
-</section>
-
-<section
-	id="book"
-	class="demo-reveal relative mt-12 w-full sm:mt-16"
-	style="animation-delay: 320ms"
-	aria-labelledby="book-step-title"
->
-	<div class="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(15rem,0.8fr)] lg:gap-14">
+{#snippet bookingCard()}
 		<div
 			class="rounded-2xl border border-ink/10 bg-white/80 p-5 shadow-[0_20px_60px_rgba(11,18,32,0.06)] backdrop-blur-sm sm:p-8"
 		>
@@ -152,7 +141,9 @@
 				</div>
 			{/if}
 		</div>
+{/snippet}
 
+{#snippet asideList()}
 		<aside class="lg:pt-2">
 			<p class="text-[11px] tracking-[0.2em] text-gold uppercase">{copy.aside.eyebrow}</p>
 			<ul class="mt-5 space-y-5 text-[15px] leading-relaxed font-light text-ink/70">
@@ -164,8 +155,68 @@
 				{/each}
 			</ul>
 		</aside>
+{/snippet}
+
+<!-- One composition: brand + one idea + one sentence. Form is the action below (or beside, when switched on in Sorted). -->
+<section
+	id={formBeside ? 'book' : undefined}
+	class="demo-hero relative w-full pt-4 sm:pt-8 {formBeside
+		? 'grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14'
+		: heroImage
+			? 'grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14'
+			: ''}"
+	data-kw-slot="demo"
+>
+	<div>
+		<p
+			class="demo-reveal mb-5 text-[13px] font-semibold tracking-[0.02em] text-heading"
+			style="animation-delay: 0ms"
+		>
+			{site.brand}
+		</p>
+		<h1
+			class="demo-reveal text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02] font-bold tracking-tight text-heading {kw.hero.fromVariant ? 'max-w-[22ch]' : 'max-w-[14ch]'}"
+			style="animation-delay: 80ms"
+		>
+			{#each kw.hero.headlineLines as line, i (i)}{#if i}<br />{/if}{line}{/each}
+		</h1>
+		<p
+			class="demo-reveal mt-6 max-w-[38ch] text-[17px] leading-relaxed font-light text-ink/70 sm:text-[18px]"
+			style="animation-delay: 160ms"
+		>
+			{kw.hero.subheadline}
+		</p>
+		{#if formBeside}
+			<div class="demo-reveal mt-10" style="animation-delay: 240ms">{@render asideList()}</div>
+		{/if}
+	</div>
+	{#if formBeside}
+		<div class="demo-reveal min-w-0" style="animation-delay: 240ms">{@render bookingCard()}</div>
+	{:else if heroImage}
+		<img
+			src={heroImage}
+			alt={kw.hero.imageAlt}
+			class="demo-reveal w-full rounded-2xl border border-ink/10 shadow-[0_20px_60px_rgba(11,18,32,0.08)]"
+			style="animation-delay: 240ms"
+			loading="eager"
+			decoding="async"
+		/>
+	{/if}
+</section>
+
+{#if !formBeside}
+<section
+	id="book"
+	class="demo-reveal relative mt-12 w-full sm:mt-16"
+	style="animation-delay: 320ms"
+	aria-labelledby="book-step-title"
+>
+	<div class="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(15rem,0.8fr)] lg:gap-14">
+		{@render bookingCard()}
+		{@render asideList()}
 	</div>
 </section>
+{/if}
 
 <style>
 	.demo-reveal {

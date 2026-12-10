@@ -425,5 +425,17 @@ check(Object.keys(validBlockPages({ 'Bad Key': { v: 2, blocks: [] }, ok: { v: 2,
 	check(read.below === true && read.panel === 'breachClock' && (read.buttons as Rec[]).length === 1, 'an added section keeps below, the panel and its button');
 }
 
+// ── Book a demo: the hero's "form beside the copy" switch ──
+{
+	const on = edit('demo', (p) => {
+		(block(p, 'hero').data as Rec).showDemoForm = true;
+	});
+	check(((pagesOf(on).demo as Rec).hero as Rec).sharedElement === 'demo-form', '/demo: the switch on moves the booking form beside the copy');
+	const off = edit('demo', (p) => {
+		(block(p, 'hero').data as Rec).showDemoForm = false;
+	});
+	check(!('sharedElement' in ((pagesOf(off).demo as Rec).hero as Rec)), '/demo: off writes nothing');
+}
+
 console.log(failures ? `\n${failures} failed, ${passes} passed` : `\nAll ${passes} checks passed`);
 process.exit(failures ? 1 : 0);

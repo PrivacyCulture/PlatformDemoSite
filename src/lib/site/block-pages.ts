@@ -670,7 +670,13 @@ function applyWording(copy: Rec, b: BlockPageBlock | undefined): void {
 function applyDemo(copy: Rec, page: BlockPage): void {
 	seo(copy, page);
 	const hero = byId(page, 'hero', 'hero');
-	if (hero) copy.hero = { ...rec(copy.hero), title: hero.header.heading, body: hero.header.body };
+	if (hero) {
+		const h: Rec = { ...rec(copy.hero), title: hero.header.heading, body: hero.header.body };
+		// On /demo the page's own booking form is the form: on, it moves up beside the hero's words.
+		if (demoForm(hero)) h.sharedElement = 'demo-form';
+		else delete h.sharedElement;
+		copy.hero = h;
+	}
 	applyWording(copy, byId(page, 'form', 'booking'));
 	const aside = byId(page, 'aside', 'cards');
 	if (aside) copy.aside = { ...rec(copy.aside), eyebrow: str(aside.data.eyebrow), items: items(aside.data.items) };

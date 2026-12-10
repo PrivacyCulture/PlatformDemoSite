@@ -1,5 +1,5 @@
 import type { DemoUtm } from './utm';
-import { sanitiseKeyword, sanitiseUtmValue } from '../site/keyword-content';
+import { sanitiseKeyword, sanitiseThemeId, sanitiseUtmValue } from '../site/keyword-content';
 
 /**
  * The answers the email shows: the same shape as DemoFormValues in ./fields, spelled out here
@@ -73,21 +73,23 @@ export type DemoNotificationInput = {
 	keyword?: BookingKeyword | null;
 };
 
-/** What a booking says about the ad keyword, every value cleaned. */
-export type BookingKeyword = { term: string; campaign: string; variantId: string; matchedPattern: string };
+/** What a booking says about the ad keyword (or the theme its link named), every value cleaned. */
+export type BookingKeyword = { term: string; theme?: string; campaign: string; variantId: string; matchedPattern: string };
 
 /** The keyword a booking posted, cleaned again (the browser's word for it is not trusted), or null. */
 export function bookingKeywordFromUnknown(raw: unknown): BookingKeyword | null {
 	if (typeof raw !== 'object' || raw === null) return null;
 	const r = raw as Record<string, unknown>;
 	const term = sanitiseKeyword(r.term);
-	if (!term) return null;
+	const theme = sanitiseThemeId(r.theme);
+	if (!term && !theme) return null;
 	const variantId =
 		typeof r.variantId === 'string'
 			? r.variantId.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60)
 			: '';
 	return {
 		term,
+		...(theme ? { theme } : {}),
 		campaign: sanitiseUtmValue(r.campaign),
 		variantId,
 		matchedPattern: variantId ? sanitiseKeyword(r.matchedPattern) : ''
@@ -97,12 +99,14 @@ export function bookingKeywordFromUnknown(raw: unknown): BookingKeyword | null {
 /** The Source rows about the keyword: none without one. */
 export function keywordRows(keyword: BookingKeyword | null | undefined): [string, string][] {
 	if (!keyword) return [];
+	const campaign = keyword.campaign ? ` (campaign ${keyword.campaign})` : '';
 	return [
-		['Search keyword', keyword.campaign ? `${keyword.term} (campaign ${keyword.campaign})` : keyword.term],
+		...(keyword.term ? ([['Search keyword', `${keyword.term}${campaign}`]] as [string, string][]) : []),
+		...(keyword.theme ? ([['Theme', keyword.term ? keyword.theme : `${keyword.theme}${campaign}`]] as [string, string][]) : []),
 		[
 			'Keyword variant',
 			keyword.variantId
-				? `${keyword.variantId}${keyword.matchedPattern ? `, matched "${keyword.matchedPattern}"` : ''}`
+				? `${keyword.variantId}${keyword.matchedPattern ? `, matched "${keyword.matchedPattern}"` : keyword.theme === keyword.variantId ? ', chosen by the link' : ''}`
 				: 'None, the page showed its own words'
 		]
 	];
