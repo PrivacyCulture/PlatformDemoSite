@@ -918,6 +918,37 @@
 				}
 			},
 			{
+				"id": "ropaCompare",
+				"type": "ropa-compare",
+				"anchor": "",
+				"hidden": false,
+				"layout": "default",
+				"swap": false,
+				"look": {
+					"background": "none",
+					"wash": false,
+					"align": "left",
+					"headingSize": "default",
+					"headingColour": "auto",
+					"headingBold": false,
+					"imageStyle": "default",
+					"spacing": "normal"
+				},
+				"header": {
+					"logo": null,
+					"heading": "",
+					"body": "",
+					"buttons": []
+				},
+				"data": {
+					"eyebrow": "",
+					"before": null,
+					"beforeLabel": "",
+					"after": null,
+					"afterLabel": ""
+				}
+			},
+			{
 				"id": "problems",
 				"type": "problems",
 				"anchor": "",

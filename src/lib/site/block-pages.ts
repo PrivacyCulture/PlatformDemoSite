@@ -277,7 +277,7 @@ function writeSplit(target: Rec, hero: BlockPageBlock): void {
 
 // ── the pages ───────────────────────────────────────────────────────────────────────────────
 
-const PLATFORM_DEFAULT = ['trusted', 'fit', 'problems', 'articles', 'pricing', 'cta'];
+const PLATFORM_DEFAULT = ['trusted', 'fit', 'ropaCompare', 'problems', 'articles', 'pricing', 'cta'];
 const PROBLEM_DEFAULT = ['quote', 'inPlatform', 'functionality', 'pricing', 'cta'];
 
 /** `isCopy`: a copy of /platform (a page added in Sorted). Its list is its own, so it never reorders
@@ -336,11 +336,31 @@ function applyPlatform(copy: Rec, page: BlockPage, problemItems: unknown[], isCo
 		set('loadMore', str(articles.data.loadMore));
 		if (Object.keys(a).length) copy.articles = a;
 	}
+	const ropa = byId(page, 'ropaCompare', 'ropa-compare');
+	if (ropa) {
+		const r: Rec = clone(rec(copy.ropaCompare));
+		const set = (k: string, v: string) => {
+			if (v || k in r) r[k] = v;
+		};
+		set('eyebrow', str(ropa.data.eyebrow));
+		set('title', ropa.header.heading);
+		set('body', ropa.header.body);
+		set('beforeLabel', str(ropa.data.beforeLabel));
+		set('afterLabel', str(ropa.data.afterLabel));
+		// A blank picture is the slider's own (the spreadsheet, the Estate View), so the key goes.
+		for (const k of ['before', 'after']) {
+			const img = image(ropa.data[k], r[k]);
+			if (img) r[k] = img;
+			else delete r[k];
+		}
+		if (Object.keys(r).length) copy.ropaCompare = r;
+	}
 	writeLayout(
 		copy,
 		page,
 		{
 			trusted: (b) => b.type === 'logos',
+			ropaCompare: (b) => b.type === 'ropa-compare',
 			fit: (b) => b.type === 'copy-image',
 			problems: (b) => b.type === 'problems',
 			articles: (b) => b.type === 'articles',

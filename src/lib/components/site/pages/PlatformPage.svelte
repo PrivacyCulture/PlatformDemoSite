@@ -15,6 +15,7 @@
 	import PageHero from '$lib/components/site/PageHero.svelte';
 	import PricingStrip from '$lib/components/site/PricingStrip.svelte';
 	import LogoStrip from '$lib/components/site/LogoStrip.svelte';
+	import RopaCompareSlider from '$lib/components/site/RopaCompareSlider.svelte';
 	import { platformLayout, logosInHero } from '$lib/site/page-layout';
 	import { blogPosts, pages, pageTitle } from '$lib/content';
 	import BlogCard from '$lib/components/site/blog/BlogCard.svelte';
@@ -43,6 +44,13 @@
 	// The Latest articles block. Its words are optional leaves in the CMS (absent = these defaults);
 	// the cards are the newest blog posts, six at a time.
 	const articlesCopy = $derived((copy as { articles?: { eyebrow?: string; title?: string; loadMore?: string } }).articles ?? {});
+	// The RoPA spreadsheet → Estate View slider. Its words are optional leaves in the CMS (absent =
+	// these defaults).
+	type RopaPicture = { src?: string; alt?: string };
+	const ropaCopy = $derived(
+		(copy as { ropaCompare?: { eyebrow?: string; title?: string; body?: string; before?: RopaPicture; after?: RopaPicture; beforeLabel?: string; afterLabel?: string } })
+			.ropaCompare ?? {}
+	);
 	const ARTICLE_STEP = 6;
 	let articlesShown = $state(ARTICLE_STEP);
 	// The Book a demo form beside the copy, switched on in Sorted, takes the explainer's place there
@@ -239,6 +247,31 @@
 	{/if}
 {/snippet}
 
+{#snippet ropaCompareBlock()}
+	<section class="mt-14 w-full sm:mt-20" aria-labelledby="ropa-compare-heading">
+		<p class="mb-3 text-[12px] tracking-[0.22em] text-lens uppercase">{ropaCopy.eyebrow?.trim() || 'PrivacyCulture Platform'}</p>
+		<h2 id="ropa-compare-heading" class="max-w-[24ch] text-[clamp(1.7rem,3.4vw,2.5rem)] leading-tight font-bold tracking-tight">
+			{ropaCopy.title?.trim() || 'From RoPA spreadsheet to Estate View'}
+		</h2>
+		<p class="rt mt-4 max-w-[60ch] text-[15px] leading-relaxed font-light text-ink/70">
+			{@html rich(
+				ropaCopy.body?.trim() ||
+					'Your record of processing activities, mapped: every activity linked to its vendors, systems, risks and legal bases in one view.'
+			)}
+		</p>
+		<div class="mt-8">
+			<RopaCompareSlider
+				beforeSrc={ropaCopy.before?.src?.trim() || ''}
+				beforeAlt={ropaCopy.before?.alt}
+				afterSrc={ropaCopy.after?.src?.trim() || undefined}
+				afterAlt={ropaCopy.after?.src?.trim() ? (ropaCopy.after.alt ?? '') : undefined}
+				beforeLabel={ropaCopy.beforeLabel?.trim() || undefined}
+				afterLabel={ropaCopy.afterLabel?.trim() || undefined}
+			/>
+		</div>
+	</section>
+{/snippet}
+
 {#snippet ctaBlock()}
 	<div class="mt-10 w-full">
 		<DemoCtaBlock />
@@ -254,6 +287,7 @@
 	{:else if entry.id === 'pricing'}{@render pricingBlock()}
 	{:else if entry.id === 'cta'}{@render ctaBlock()}
 	{:else if entry.id === 'articles'}{@render articlesBlock()}
+	{:else if entry.id === 'ropaCompare'}{@render ropaCompareBlock()}
 	{:else if entry.id === 'explainer'}
 		<section class="mt-14 w-full sm:mt-20"><div class="max-w-[52rem]"><ExplainerVideo {...explainerProps} /></div></section>
 	{:else if entry.id === 'trusted'}

@@ -370,5 +370,20 @@ check(Object.keys(validBlockPages({ 'Bad Key': { v: 2, blocks: [] }, ok: { v: 2,
 	check(!(pagesOf(c).faq as Rec).sections || ((pagesOf(c).faq as Rec).sections as unknown[]).length === 0, 'a block the page cannot draw is skipped, not drawn as something else');
 }
 
+// ── the RoPA slider's pictures and labels ──
+{
+	const bp = JSON.parse(JSON.stringify(blockPages.platform)) as { blocks: { id: string; data: Rec; header: Rec }[] };
+	const ropa = bp.blocks.find((b) => b.id === 'ropaCompare')!;
+	ropa.data.before = { url: '/api/platform-media/file/images/old--w1920.webp', alt: 'A shared drive full of copies', width: 1920, height: 1080 };
+	ropa.data.afterLabel = 'After · Live';
+	const withPics = (applyBlockPages(content, { platform: bp as never }) as Rec).pages as Rec;
+	const r = (withPics.platform as Rec).ropaCompare as Rec;
+	check((r.before as Rec)?.src === '/api/platform-media/file/images/old--w1920.webp' && (r.before as Rec).alt === 'A shared drive full of copies', 'a before picture is written to the page');
+	check(r.after === undefined && r.afterLabel === 'After · Live', 'a blank after picture stays the slider’s own; a label is written');
+	ropa.data.before = null;
+	const cleared = ((applyBlockPages({ ...content, pages: withPics }, { platform: bp as never }) as Rec).pages as Rec).platform as Rec;
+	check((cleared.ropaCompare as Rec).before === undefined, 'clearing the picture removes it again');
+}
+
 console.log(failures ? `\n${failures} failed, ${passes} passed` : `\nAll ${passes} checks passed`);
 process.exit(failures ? 1 : 0);
