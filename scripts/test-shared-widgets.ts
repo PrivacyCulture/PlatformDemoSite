@@ -45,6 +45,12 @@ for (const [id, w] of Object.entries(widgets)) {
 	check(/^pcl-[a-z0-9-]+$/.test(w.tag), `the ${id} widget's element name is a valid custom element name`);
 }
 check('ropa-slider' in widgets, 'the RoPA slider is published');
+check('operations-pulse' in widgets, 'the Operations Pulse is published');
+
+// The contract (what a widget's actions may carry to Sorted) is Sorted's own file, byte for byte.
+const contractPath = join(import.meta.dirname, '..', 'src', 'lib', 'site', 'widget-contract.json');
+check(existsSync(contractPath), 'the widget contract is there');
+if (existsSync(contractPath)) check(createHash('sha256').update(readFileSync(contractPath)).digest('hex') === (list as { contract?: string }).contract, 'the widget contract is exactly the one Sorted published');
 
 console.log(`test-shared-widgets: ${passes} passed${failures ? `, ${failures} failed` : ''}`);
 if (failures) process.exit(1);

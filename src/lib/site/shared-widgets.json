@@ -1,15 +1,22 @@
 {
 	"widgets": {
+		"operations-pulse": {
+			"tag": "pcl-operations-pulse",
+			"file": "operations-pulse-z1pCtmPy.js"
+		},
 		"ropa-slider": {
 			"tag": "pcl-ropa-slider",
-			"file": "ropa-slider-nRl6Pzqg.js"
+			"file": "ropa-slider-COu58UO3.js"
 		}
 	},
 	"files": {
+		"disclose-version-ChFGgFh8.js": "56e14d3bcbedfe1c3f3ee10f550c4058ff4cae780af7799b507ae351df548f99",
+		"operations-pulse-z1pCtmPy.js": "ba5617e7e3901d33a70731c591d864a6fb627cc196254212899485545bc8e2ce",
 		"ropa-slider/estate-view--w1440.webp": "474020d23979e1f9ee7bbaa1eac00a6bd81d3fa0adc08c5c7fdc90ac54b3898a",
 		"ropa-slider/estate-view--w1920.webp": "d966a2de25b0096338cca89c3f174e4ffbf09906a365668a8e23c68028d8a357",
 		"ropa-slider/estate-view--w480.webp": "158680ad3343c291f2ec71d88fec45e9a4ad78f05fd497e280db8164c8bc5366",
 		"ropa-slider/estate-view--w960.webp": "f51e6694aaaec19a3be3f0372d7c62b503528dd91d5fbc4c13c424f21b7f24ea",
-		"ropa-slider-nRl6Pzqg.js": "feecaf8f660b30efadd3d6fb3e6238b9ca376dd00eb5af92764217c242a31048"
-	}
+		"ropa-slider-COu58UO3.js": "4e8315d13869247e437181c83fbd9ceb910f0dc5f0fa491ce7b9d271c37be46b"
+	},
+	"contract": "501ecf4fb6cd39c1234b2027d6e24dd8b7f883f67076fe0bc301505031f288b8"
 }

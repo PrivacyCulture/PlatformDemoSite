@@ -1,0 +1,22 @@
+{
+	"v": 1,
+	"note": "What each shared widget's actions may carry from a website to Sorted. Copied byte for byte into both sites by npm run widgets:publish. Each site's forwarder (/api/widgets/<id>/<action>) passes only the listed fields, refuses a body over maxBytes, and attaches the contact code from its cookie only where cookie is 'read'.",
+	"widgets": {
+		"operations-pulse": {
+			"maxBytes": 4096,
+			"code": {
+				"param": "c",
+				"pattern": "^[abcdefghjkmnpqrstvwxyz0-9]{10}$",
+				"cookie": "ops_pulse_c",
+				"maxAgeSeconds": 7200
+			},
+			"actions": {
+				"session": { "method": "GET", "cookie": "read", "fields": [] },
+				"link": { "method": "POST", "cookie": "read", "fields": ["answers", "email"] },
+				"anonymous": { "method": "POST", "cookie": "never", "fields": ["answers"] },
+				"email-results": { "method": "POST", "cookie": "read", "fields": ["answers", "email", "alreadyLinked"], "perMinute": 5 },
+				"forget": { "method": "POST", "cookie": "delete", "local": true, "fields": [] }
+			}
+		}
+	}
+}
