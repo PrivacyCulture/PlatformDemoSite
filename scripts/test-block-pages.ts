@@ -392,5 +392,38 @@ check(Object.keys(validBlockPages({ 'Bad Key': { v: 2, blocks: [] }, ok: { v: 2,
 	check((cleared.ropaCompare as Rec).before === undefined, 'clearing the picture removes it again');
 }
 
+// ── "Copy and picture": layout, buttons, points and the product panel reach the page ──
+{
+	const slug = 'stale-ropa';
+	const key = `problem-${slug}`;
+	const c = edit(key, (p) => {
+		const b = block(p, 'inPlatform');
+		b.layout = 'beside';
+		b.swap = true;
+		(b.header as Rec).buttons = [{ label: 'Try it', url: 'https://example.com/', style: 'primary', icon: '', image: null }, { label: '', url: '/x', style: 'secondary' }];
+		(b.data as Rec).eyebrow = 'See it';
+		(b.data as Rec).panel = 'ropaMap';
+		(b.data as Rec).items = [{ id: 'i1', title: 'One', body: 'First' }];
+	});
+	const inP = problemOf(c, slug)!.inPlatform as Rec;
+	check(inP.imageSide === 'left', 'beside the copy, swapped: the picture goes on the left');
+	check(canon(inP.buttons) === canon([{ label: 'Try it', href: 'https://example.com/', style: 'primary' }]), 'buttons with words are written; one with none is not');
+	check(inP.panel === 'ropaMap' && inP.eyebrow === 'See it', 'the panel and eyebrow are written');
+	check(canon(inP.points) === canon([{ title: 'One', body: 'First' }]), 'points are written');
+	const back = edit(key, (p) => {
+		const b = block(p, 'inPlatform');
+		b.layout = 'below';
+	});
+	check((problemOf(back, slug)!.inPlatform as Rec).imageSide === undefined, 'below the copy: no side is written');
+
+	// An added copyImage section carries the same extras.
+	const added = edit(key, (p) => {
+		blocks(p).push({ id: 'sec-x', type: 'copy-image', layout: 'below', swap: false, header: { heading: 'H', body: '', buttons: [{ label: 'Go', url: '/go', style: 'primary' }] }, data: { eyebrow: '', media: null, panel: 'breachClock', items: [] } });
+	});
+	const sec = ((problemOf(added, slug)!.sections as Rec[]) ?? []).find((x) => x.id === 'sec-x')!;
+	const read = addedSections({ sections: [sec] }).get('sec-x') as unknown as Rec;
+	check(read.below === true && read.panel === 'breachClock' && (read.buttons as Rec[]).length === 1, 'an added section keeps below, the panel and its button');
+}
+
 console.log(failures ? `\n${failures} failed, ${passes} passed` : `\nAll ${passes} checks passed`);
 process.exit(failures ? 1 : 0);

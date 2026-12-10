@@ -12,6 +12,7 @@
  */
 
 import { readSavedForm, type SavedFormView } from './saved-form';
+import { productPanel, readCopyButtons, readCopyPoints, type CopyButton, type CopyPoint, type ProductPanelId } from './copy-picture';
 
 export const SECTION_TEMPLATE_IDS = ['text', 'copyImage', 'cards', 'quote', 'cta', 'image', 'foldout'] as const;
 export type SectionTemplateId = (typeof SECTION_TEMPLATE_IDS)[number];
@@ -85,7 +86,21 @@ export type AddedImage = { src: string; webp: string; alt: string; width: number
 
 export type AddedSection =
 	| { template: 'text'; id: string; title: string; body: string }
-	| { template: 'copyImage'; id: string; eyebrow: string; title: string; body: string; image: AddedImage; imageSide: 'left' | 'right' }
+	| {
+			template: 'copyImage';
+			id: string;
+			eyebrow: string;
+			title: string;
+			body: string;
+			image: AddedImage;
+			imageSide: 'left' | 'right';
+			/** The picture under the copy rather than beside it (the builder's "Picture below the copy"). */
+			below: boolean;
+			/** A product panel drawn in the picture's place ('' = the picture). */
+			panel: ProductPanelId | '';
+			buttons: CopyButton[];
+			points: CopyPoint[];
+	  }
 	| { template: 'cards'; id: string; eyebrow: string; title: string; body: string; items: { title: string; body: string }[] }
 	| { template: 'quote'; id: string; title: string; quote: string; attribution: string }
 	| { template: 'cta'; id: string; eyebrow: string; title: string; body: string; label: string; href: string }
@@ -134,7 +149,11 @@ export function addedSection(v: unknown): AddedSection | null {
 				title,
 				body: str(v.body),
 				image: image(v.image),
-				imageSide: v.imageSide === 'left' ? 'left' : 'right'
+				imageSide: v.imageSide === 'left' ? 'left' : 'right',
+				below: v.below === true,
+				panel: productPanel(v.panel),
+				buttons: readCopyButtons(v.buttons),
+				points: readCopyPoints(v.points)
 			};
 		case 'cards': {
 			const items = Array.isArray(v.items) ? v.items.filter(isObject).map((it) => ({ title: str(it.title), body: str(it.body) })) : [];
