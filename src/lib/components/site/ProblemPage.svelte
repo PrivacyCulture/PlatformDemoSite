@@ -1,7 +1,6 @@
 <script lang="ts">
 	import PreviewBlock from '$lib/components/site/PreviewBlock.svelte';
 	import { page as route } from '$app/state';
-	import { SIZES, imageSize, responsive, sourceSrcset } from '$lib/site/images';
 	import SeoHead from './SeoHead.svelte';
 	import { metaKeywords } from '$lib/site/seo';
 	import { explainerVideoNode } from '$lib/site/aeo';
@@ -12,7 +11,9 @@
 	 * names which entry to render.
 	 */
 	import AddedSection from './AddedSection.svelte';
-	import AuditChecklist from './AuditChecklist.svelte';
+	import CopyPicture from './CopyPicture.svelte';
+	import ProductPanel from './ProductPanel.svelte';
+	import { productPanel, readCopyButtons, readCopyPoints } from '$lib/site/copy-picture';
 	import DemoCtaBlock from './DemoCtaBlock.svelte';
 	import ExplainerVideo from './ExplainerVideo.svelte';
 	import HeroDemoForm from './HeroDemoForm.svelte';
@@ -140,37 +141,21 @@
 {#snippet inPlatformBlock()}
 	{#if page.inPlatform}
 		<section class="mt-14 w-full sm:mt-20">
-			<div class="w-full">
-				<p class="mb-3 text-[12px] tracking-[0.22em] text-lens uppercase">{common.inPlatformEyebrow}</p>
-				<h2 class="text-[clamp(1.7rem,3.4vw,2.5rem)] leading-tight font-bold tracking-tight">
-					{page.inPlatform.title}
-				</h2>
-				<p class="rt mt-4 text-[16px] leading-relaxed font-light text-ink/70">
-					{@html rich(page.inPlatform.body)}
-				</p>
-			</div>
-{#if page.inPlatform.image?.src}
-			<figure class="mt-8 w-full sm:mt-10">
-				<picture>
-					{#if page.inPlatform.image.webp}
-						<source srcset={sourceSrcset(page.inPlatform.image.webp)} sizes={SIZES.column} type="image/webp" />
-					{/if}
-					<img
-						src={page.inPlatform.image.src}
-						{...responsive(page.inPlatform.image.src, SIZES.column)}
-						alt={page.inPlatform.image.alt}
-						{...imageSize(page.inPlatform.image)}
-						class="block h-auto w-full drop-shadow-[0_24px_60px_rgba(11,18,32,0.14)]"
-						loading="lazy"
-						decoding="async"
-					/>
-				</picture>
-			</figure>
-			{/if}
+			<CopyPicture
+				large
+				eyebrow={page.inPlatform.eyebrow?.trim() ? page.inPlatform.eyebrow : common.inPlatformEyebrow}
+				title={page.inPlatform.title}
+				body={page.inPlatform.body}
+				image={page.inPlatform.image}
+				panel={productPanel(page.inPlatform.panel)}
+				side={page.inPlatform.imageSide === 'left' || page.inPlatform.imageSide === 'right' ? page.inPlatform.imageSide : 'below'}
+				buttons={readCopyButtons(page.inPlatform.buttons)}
+				points={readCopyPoints(page.inPlatform.points)}
+			/>
 		</section>
-	{:else if page.panel === 'auditChecklist'}
+	{:else if productPanel(page.panel)}
 		<section class="mt-14 w-full sm:mt-20">
-			<AuditChecklist />
+			<ProductPanel panel={productPanel(page.panel) || 'auditChecklist'} />
 		</section>
 	{/if}
 {/snippet}

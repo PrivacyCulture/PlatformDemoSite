@@ -146,6 +146,11 @@ function button(b: { label: string; url: string } | undefined, before: unknown):
 	return out;
 }
 
+/** A block's header buttons as a copy-and-picture part stores them; ones with no words are dropped. */
+function copyButtons(bs: BlockPageBlock['header']['buttons']): Rec[] {
+	return bs.filter((b) => b.label.trim()).map((b, i) => ({ label: b.label, href: b.url, style: b.style || (i ? 'secondary' : 'primary') }));
+}
+
 function seo(target: Rec, page: BlockPage): void {
 	const meta: Rec = isRec(target.meta) ? clone(target.meta) : {};
 	meta.title = page.seo.title;
@@ -188,8 +193,18 @@ function asSection(b: BlockPageBlock, pageKey = ''): Rec | null {
 	switch (b.type) {
 		case 'text':
 			return { id: b.id, template: 'text', title: h.heading, body: h.body };
-		case 'copy-image':
-			return { id: b.id, template: 'copyImage', eyebrow: str(d.eyebrow), title: h.heading, body: h.body, image: image(d.media, null) ?? { src: '', alt: '' }, imageSide: b.swap ? 'left' : 'right' };
+		case 'copy-image': {
+			const out: Rec = { id: b.id, template: 'copyImage', eyebrow: str(d.eyebrow), title: h.heading, body: h.body, image: image(d.media, null) ?? { src: '', alt: '' }, imageSide: b.swap ? 'left' : 'right' };
+			// The extras are written only when set, so a section made before they existed reads the same.
+			if (b.layout === 'below') out.below = true;
+			const panel = str(d.panel);
+			if (panel) out.panel = panel;
+			const buttons = copyButtons(h.buttons);
+			if (buttons.length) out.buttons = buttons;
+			const points = items(d.items);
+			if (points.length) out.points = points;
+			return out;
+		}
 		case 'cards':
 			return { id: b.id, template: 'cards', eyebrow: str(d.eyebrow), title: h.heading, body: h.body, items: items(d.items) };
 		case 'quote':
@@ -468,13 +483,26 @@ function applyProblem(item: Rec, page: BlockPage): void {
 	const inP = byId(page, 'inPlatform', 'copy-image');
 	if (inP) {
 		const panel = str(inP.data.panel);
-		if (panel && !isRec(item.inPlatform)) item.panel = panel;
+		const buttons = copyButtons(inP.header.buttons);
+		const points = items(inP.data.items);
+		const eyebrow = str(inP.data.eyebrow);
+		const beside = inP.layout === 'beside';
+		// A page that is only a panel (no "In the platform" words) keeps the shape it always had.
+		const panelOnly = panel && !isRec(item.inPlatform) && !inP.header.heading && !inP.header.body && !str(rec(inP.data.media).url) && !buttons.length && !points.length && !eyebrow && !beside;
+		if (panelOnly) item.panel = panel;
 		else {
 			const p: Rec = clone(rec(item.inPlatform));
 			p.title = inP.header.heading;
 			p.body = inP.header.body;
 			const img = image(inP.data.media, p.image);
 			if (img) p.image = img;
+			// Each extra is written only when set or already there, so an unedited page reads the same.
+			if (eyebrow || 'eyebrow' in p) p.eyebrow = eyebrow;
+			if (beside) p.imageSide = inP.swap ? 'left' : 'right';
+			else delete p.imageSide;
+			if (panel || 'panel' in p) p.panel = panel;
+			if (buttons.length || 'buttons' in p) p.buttons = buttons;
+			if (points.length || 'points' in p) p.points = points;
 			item.inPlatform = p;
 		}
 	}

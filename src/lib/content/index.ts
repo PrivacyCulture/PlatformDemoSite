@@ -168,10 +168,25 @@ export type ProblemItem = {
 		split?: unknown;
 	};
 	quote?: string;
-	/** Product screenshot section. Omitted when `panel` is used instead. */
-	inPlatform?: { title: string; body: string; image: ImageRef };
-	/** Mock UI panel rendered in place of a screenshot. */
-	panel?: 'auditChecklist';
+	/**
+	 * The "In the platform" part. Everything past title/body/image is optional and absent on content
+	 * written before Sorted's page builder could set it (copy-picture.ts reads each one safely).
+	 */
+	inPlatform?: {
+		title: string;
+		body: string;
+		image: ImageRef;
+		/** Blank = the shared "In the platform" eyebrow. */
+		eyebrow?: string;
+		/** Set = the picture beside the copy on that side; absent = under the copy, as it always was. */
+		imageSide?: 'left' | 'right';
+		/** A product panel in the picture's place. */
+		panel?: string;
+		buttons?: { label: string; href: string; style?: string }[];
+		points?: { title: string; body: string }[];
+	};
+	/** Mock UI panel rendered in place of a screenshot, on a page with no `inPlatform`. */
+	panel?: string;
 	functionality: { title: string; items: { title: string; body: string }[] };
 	cta: { title: string; body: string };
 	/**

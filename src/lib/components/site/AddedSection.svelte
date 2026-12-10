@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
 	import GoldCta from './GoldCta.svelte';
+	import CopyPicture from './CopyPicture.svelte';
 	import FoldoutList from './FoldoutList.svelte';
 	import DownloadForm from './DownloadForm.svelte';
 	import SavedForm from './SavedForm.svelte';
@@ -64,16 +65,16 @@
 			{@render heading('', section.title, section.body)}
 		</div>
 	{:else if section.template === 'copyImage'}
-		{#if hasImage(section.image)}
-			<div class={['grid items-center gap-8 lg:grid-cols-2 lg:gap-14', section.imageSide === 'left' ? 'lg:[&>figure]:order-first' : '']}>
-				<div class="min-w-0">{@render heading(section.eyebrow, section.title, section.body, true)}</div>
-				<figure class="m-0 min-w-0">
-					{@render picture(section.image, 'block h-auto w-full rounded-2xl drop-shadow-[0_24px_60px_rgba(11,18,32,0.14)]')}
-				</figure>
-			</div>
-		{:else}
-			<div class="max-w-[46rem]">{@render heading(section.eyebrow, section.title, section.body, true)}</div>
-		{/if}
+		<CopyPicture
+			eyebrow={section.eyebrow}
+			title={section.title}
+			body={section.body}
+			image={section.image}
+			panel={section.panel}
+			side={section.below ? 'below' : section.imageSide}
+			buttons={section.buttons}
+			points={section.points}
+		/>
 	{:else if section.template === 'cards'}
 		{@const cards = section.items.filter((c) => c.title.trim() || c.body.trim())}
 		{@render heading(section.eyebrow, section.title, section.body, true)}
