@@ -27,6 +27,10 @@ check('a page, an https address, mailto and tel pass', ['/pricing', 'https://x.y
 check('a template the site does not draw is dropped', addedSection({ id: 'z', template: 'carousel', title: 'Z' }) === null);
 check('no id, no section', addedSection({ template: 'text', title: 'Z' }) === null);
 check('the seven templates the CMS offers', SECTION_TEMPLATE_IDS.join() === 'text,copyImage,cards,quote,cta,image,foldout');
+const w = addedSection({ id: 'b1', template: 'widget', eyebrow: 'E', title: 'T', widget: 'ropa-slider', props: { afterLabel: 'Now' } });
+check('a widget keeps its id, heading and settings', w?.template === 'widget' && w.widget === 'ropa-slider' && w.title === 'T' && (w.props as { afterLabel?: string }).afterLabel === 'Now');
+check('a widget with no settings has empty ones, not a crash', (addedSection({ id: 'b1', template: 'widget', widget: 'ropa-slider', props: 'junk' }) as { props: object }).props !== null);
+check('a widget naming nothing usable is dropped', addedSection({ id: 'b1', template: 'widget', widget: '../evil' }) === null && addedSection({ id: 'b1', template: 'widget' }) === null);
 const fo = addedSection({ id: 'sec-m', template: 'foldout', title: 'Modules', intro: 'All six', items: [{ title: 'Tasks', body: 'b' }, 'junk', { title: 'ROPA' }] });
 check('a fold-out list keeps its heading, intro and items', fo?.template === 'foldout' && fo.intro === 'All six' && fo.items.length === 2 && fo.items[1].body === '');
 check('a fold-out list with no items is an empty list, not a crash', (addedSection({ id: 'f', template: 'foldout' }) as { items: unknown[] }).items.length === 0);

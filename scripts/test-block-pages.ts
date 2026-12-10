@@ -162,6 +162,13 @@ const block = (p: Rec, id: string) => blocks(p).find((b) => b.id === id) as Rec;
 	const fresh = applyBlockPages({ ...content, customPages: undefined } as Rec, validBlockPages({ 'custom-made-here': page([{ ...hero, header: { ...(hero.header as Rec), heading: 'Made here' } }]) })) as Rec;
 	const made = customOf(fresh);
 	check(!!made && made.title === 'Made here' && made.showCta === false, 'a page made in Sorted with no entry on the site is created from its block page');
+	// A Widget block: drawn only when Sorted serves the shared widget for it.
+	const widgetBlock = (served: unknown) => ({ id: 'w1', type: 'widget', layout: 'default', swap: false, header: { heading: 'See it', body: '', buttons: [] }, data: { eyebrow: 'Estate View', widget: 'ropa-slider', served } });
+	const sectionsOf = (bs: Rec[]) => (customOf(applyBlockPages(withCustom, validBlockPages({ 'custom-made-here': page(bs) })) as Rec).sections as Rec[]) ?? [];
+	const ws = sectionsOf([hero, widgetBlock({ id: 'ropa-slider', shared: true, props: { afterLabel: 'Now' } })]).find((x) => x.id === 'w1');
+	check(!!ws && ws.template === 'widget' && ws.widget === 'ropa-slider' && ws.title === 'See it' && (ws.props as Rec).afterLabel === 'Now', 'a served shared widget becomes a widget section with its settings');
+	check(!sectionsOf([hero, widgetBlock(null)]).some((x) => x.id === 'w1'), 'a widget Sorted did not serve draws nothing');
+	check(!sectionsOf([hero, widgetBlock({ id: 'ropa-slider', shared: false })]).some((x) => x.id === 'w1'), 'a widget not served as the shared one draws nothing here');
 }
 
 {
