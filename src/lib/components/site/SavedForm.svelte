@@ -115,7 +115,10 @@
 				{#each form.fields as f (f.id)}
 					{@const fid = `${uid}-${f.id}`}
 					<div class={['min-w-0', f.width === 'half' ? '' : 'sm:col-span-2']}>
-						{#if f.type === 'checkbox'}
+						{#if f.type === 'content'}
+							<!-- Words to read: cleaned to the article grammar by readSavedForm. -->
+							<div class="saved-form-text rt text-[14px] leading-relaxed font-light text-ink/80">{@html f.html}</div>
+						{:else if f.type === 'checkbox'}
 							<label class="{labelClass} flex cursor-pointer items-start gap-2.5">
 								<input
 									id={fid}
@@ -204,3 +207,31 @@
 		</form>
 	{/if}
 </div>
+
+<style>
+	/* A Text block's paragraphs and lists; links, bold and italic come from the site's .rt rules. */
+	.saved-form-text :global(p),
+	.saved-form-text :global(ul),
+	.saved-form-text :global(ol) {
+		margin: 0 0 0.75em;
+	}
+	.saved-form-text :global(ul),
+	.saved-form-text :global(ol) {
+		padding-left: 1.25em;
+	}
+	.saved-form-text :global(ul) {
+		list-style: disc;
+	}
+	.saved-form-text :global(ol) {
+		list-style: decimal;
+	}
+	.saved-form-text :global(> :last-child) {
+		margin-bottom: 0;
+	}
+	.saved-form-text :global(h2),
+	.saved-form-text :global(h3) {
+		margin: 0 0 0.4em;
+		font-size: 16px;
+		font-weight: 600;
+	}
+</style>
