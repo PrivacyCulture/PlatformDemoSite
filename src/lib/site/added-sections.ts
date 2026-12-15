@@ -210,6 +210,17 @@ export function addedSection(v: unknown): AddedSection | null {
 }
 
 /**
+ * The saved form beside a hero's copy: a form built in Sorted, chosen on the hero block ("Or one of
+ * your own forms beside the copy"). block-pages.ts writes it as `sideForm` beside the hero's words,
+ * in the form section's own shape. Null when none is chosen, or the form is not on this channel (never
+ * published), so the hero falls back to what it would draw without one.
+ */
+export function heroSideForm(holder: unknown): FormSection | null {
+	const s = isObject(holder) ? addedSection(holder.sideForm) : null;
+	return s?.template === 'form' ? s : null;
+}
+
+/**
  * Every added section under a page's `sections` key, by id. Ids are each-keys on the page, so a
  * repeat keeps the first — a duplicate key throws during hydration and takes the router down.
  */

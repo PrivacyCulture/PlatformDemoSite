@@ -18,6 +18,8 @@
 	import DemoCtaBlock from './DemoCtaBlock.svelte';
 	import ExplainerVideo from './ExplainerVideo.svelte';
 	import HeroDemoForm from './HeroDemoForm.svelte';
+	import HeroSavedForm from './HeroSavedForm.svelte';
+	import { heroSideForm } from '$lib/site/added-sections';
 	import { isDemoPath } from '$lib/demo/utm';
 	import { explainerFor } from '$lib/site/explainer';
 	import PageHero from './PageHero.svelte';
@@ -49,6 +51,8 @@
 	// The split hero (Sorted's "Split: pitch and services" layout) has neither the form nor the video.
 	const split = $derived(readHeroSplit(page.hero.split));
 	const demoFormBeside = $derived(!split && page.hero.sharedElement === 'demo-form');
+	// Or a form built in Sorted, chosen on the hero: it takes the video's place in the same way.
+	const sideForm = $derived(!split && !demoFormBeside ? heroSideForm(page.hero) : null);
 	// A search keyword's variant of the hero, for a variant set to show on the problem pages (see
 	// keyword-session.svelte.ts). Its words are plain text, escaped before the formatted body.
 	const kw = $derived(
@@ -68,9 +72,9 @@
 			? { label: kw.hero.ctaLabel, href: kw.hero.ctaHref, external: kw.hero.ctaHref.startsWith('https://') }
 			: common.primary
 	);
-	// The variant's picture takes the explainer's place beside the copy (never the demo form's).
-	const kwImage = $derived(!split && !demoFormBeside && kw.hero.image ? kw.hero.image : '');
-	const showExplainer = $derived(!split && !demoFormBeside && !kwImage && (page.hero.sharedElement === 'explainer-video' || ownExplainer));
+	// The variant's picture takes the explainer's place beside the copy (never a form's).
+	const kwImage = $derived(!split && !demoFormBeside && !sideForm && kw.hero.image ? kw.hero.image : '');
+	const showExplainer = $derived(!split && !demoFormBeside && !sideForm && !kwImage && (page.hero.sharedElement === 'explainer-video' || ownExplainer));
 	// With the form beside it, a hero button to the demo page would only lead to the same form.
 	const primary = $derived(demoFormBeside && isDemoPath(ownPrimary.href.split(/[?#]/)[0]) ? undefined : ownPrimary);
 	// The blocks between the hero and the pager, and the sections added in the CMS, in the order
@@ -104,6 +108,10 @@
 	<HeroDemoForm />
 {/snippet}
 
+{#snippet savedForm()}
+	{#if sideForm}<HeroSavedForm section={sideForm} />{/if}
+{/snippet}
+
 {#snippet kwPicture()}
 	<KeywordHeroMedia src={kwImage} alt={kw.hero.imageAlt} isVideo={kw.hero.imageIsVideo} class="block h-auto w-full rounded-2xl" />
 {/snippet}
@@ -122,7 +130,7 @@
 	{primary}
 	secondary={common.secondary}
 	micro={site.pricing.micro}
-	children={demoFormBeside ? bookForm : kwImage ? kwPicture : showExplainer ? video : undefined}
+	children={demoFormBeside ? bookForm : sideForm ? savedForm : kwImage ? kwPicture : showExplainer ? video : undefined}
 	under={stepper}
 	{split}
 />

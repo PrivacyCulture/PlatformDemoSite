@@ -287,6 +287,19 @@ const byId = (page: BlockPage, id: string, type: string) => page.blocks.find((b)
 const demoForm = (hero: BlockPageBlock) => hero.data.showDemoForm === true;
 
 /**
+ * The hero block's "Or one of your own forms beside the copy": a form built in Sorted, which Sorted
+ * attaches to the block as this channel serves it. Written as `sideForm`, a form section whose id is the
+ * hero's own (what Sorted finds the form by when it is sent); heroSideForm (added-sections.ts) reads it.
+ * The Book a demo form wins when both are set, and the split hero has room for neither. None = no key,
+ * so an unedited page comes back exactly as it was.
+ */
+function writeSideForm(target: Rec, hero: BlockPageBlock, page: BlockPage): void {
+	if (str(hero.data.formId) && isRec(hero.data.form) && !demoForm(hero) && hero.layout !== 'split')
+		target.sideForm = { id: hero.id, template: 'form', pageKey: page.key, eyebrow: '', title: str(hero.data.formHeading), body: '', form: hero.data.form };
+	else delete target.sideForm;
+}
+
+/**
  * The hero block's "Split: pitch and services" layout (split-hero.ts), written as `split` beside the
  * hero's words. Any other layout = the ordinary hero, which is a page with no `split` at all, so the
  * key goes rather than says so and an unedited page comes back exactly as it was.
@@ -321,6 +334,7 @@ function applyPlatform(copy: Rec, page: BlockPage, problemItems: unknown[], isCo
 		if (demoForm(hero)) h.sharedElement = 'demo-form';
 		else if (h.sharedElement === 'demo-form') delete h.sharedElement;
 		writeSplit(h, hero);
+		writeSideForm(h, hero, page);
 		copy.hero = h;
 		explainer(copy, hero.data);
 	}
@@ -475,6 +489,7 @@ function applyProblem(item: Rec, page: BlockPage): void {
 		// The Book a demo form beside the copy wins over the video (the page keeps its video for later).
 		if (demoForm(hero)) h.sharedElement = 'demo-form';
 		writeSplit(h, hero);
+		writeSideForm(h, hero, page);
 		item.hero = h;
 		explainer(item, show ? hero.data : { ...hero.data, video: null, poster: null });
 	}
@@ -680,6 +695,8 @@ function applyDemo(copy: Rec, source: BlockPage): void {
 		// On: the two-step form beside the words, and the booking form block is not drawn (demoRows).
 		if (demoForm(hero)) h.sharedElement = 'demo-form';
 		else delete h.sharedElement;
+		// A saved form beside the words is a form of its own: the booking form block stays as the builder has it.
+		writeSideForm(h, hero, page);
 		copy.hero = h;
 	}
 	applyWording(copy, byId(page, 'form', 'booking'));
@@ -716,6 +733,7 @@ function applyNotFound(copy: Rec, page: BlockPage): void {
 		const show = hero.data.showExplainer === true;
 		h.sharedElement = demoForm(hero) ? 'demo-form' : show ? 'explainer-video' : 'none';
 		writeSplit(h, hero);
+		writeSideForm(h, hero, page);
 		copy.hero = h;
 		explainer(copy, show ? hero.data : { ...hero.data, video: null, poster: null });
 	}
@@ -768,6 +786,7 @@ function applyCustom(copy: Rec, page: BlockPage): void {
 		if (demoForm(hero)) copy.sharedElement = 'demo-form';
 		else delete copy.sharedElement;
 		writeSplit(copy, hero);
+		writeSideForm(copy, hero, page);
 	}
 	const sections: Rec[] = [];
 	for (const b of page.blocks) {

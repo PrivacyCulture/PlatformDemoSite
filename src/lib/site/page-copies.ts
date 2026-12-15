@@ -29,6 +29,12 @@ export function pageCopyKind(v: unknown): PageCopyKind | null {
 const isPlain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /**
+ * What a hero shows beside its words, where having no key MEANS "off" rather than "never written":
+ * never filled from the original, or switching a form on there would put it on every copy too.
+ */
+const ABSENT_IS_OFF = new Set(['sharedElement', 'split', 'sideForm']);
+
+/**
  * The copy's content over the original's: a key the copy lacks (one added to the site after the
  * copy was made) is filled from the original, so the page's component never reads a hole. Objects
  * merge key by key; a list or a value the copy has is the copy's, whole.
@@ -36,6 +42,7 @@ const isPlain = (v: unknown): v is Record<string, unknown> => !!v && typeof v ==
 export function withDefaults<T>(base: T, over: unknown): T {
 	if (!isPlain(base) || !isPlain(over)) return (over === undefined ? base : over) as T;
 	const out: Record<string, unknown> = { ...base };
+	for (const k of ABSENT_IS_OFF) if (!(k in over)) delete out[k];
 	for (const [k, v] of Object.entries(over)) out[k] = k in base ? withDefaults((base as Record<string, unknown>)[k], v) : v;
 	return out as T;
 }

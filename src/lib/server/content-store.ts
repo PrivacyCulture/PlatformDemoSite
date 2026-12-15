@@ -15,7 +15,7 @@ import { env } from '$env/dynamic/private';
 import type { CustomPage, SiteContent } from '$lib/content';
 import { hasBundledAsset } from '$lib/content/assets';
 import { installContentResolver, setContent } from '$lib/content/runtime';
-import { addedSection } from '$lib/site/added-sections';
+import { addedSection, heroSideForm } from '$lib/site/added-sections';
 import database from '../../../data/database.json';
 import { validBlogPosts } from '$lib/site/blog';
 import { pageCopyKind } from '$lib/site/page-copies';
@@ -170,6 +170,7 @@ function validCustomPages(v: unknown): CustomPage[] {
 			cta: { eyebrow: str(cta.eyebrow), title: str(cta.title), body: str(cta.body), micro: str(cta.micro) },
 			...(p.showCta === false ? { showCta: false } : {}),
 			...(p.sharedElement === 'demo-form' ? { sharedElement: 'demo-form' as const } : {}),
+			...(heroSideForm(p) ? { sideForm: heroSideForm(p)! } : {}),
 			...(readHeroSplit(p.split) ? { split: readHeroSplit(p.split)! } : {}),
 			...(isObject(p.explainer) ? { explainer: explainerStrings(p.explainer) } : {}),
 			// A copy of a one-of-a-kind page keeps that page's content whole; its component reads it.

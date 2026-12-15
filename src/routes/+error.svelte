@@ -10,6 +10,8 @@
 	import DemoCtaBlock from '$lib/components/site/DemoCtaBlock.svelte';
 	import ExplainerVideo from '$lib/components/site/ExplainerVideo.svelte';
 	import HeroDemoForm from '$lib/components/site/HeroDemoForm.svelte';
+	import HeroSavedForm from '$lib/components/site/HeroSavedForm.svelte';
+	import { heroSideForm } from '$lib/site/added-sections';
 	import PageHero from '$lib/components/site/PageHero.svelte';
 	import SeoHead from '$lib/components/site/SeoHead.svelte';
 	import SiteShell from '$lib/components/site/SiteShell.svelte';
@@ -37,6 +39,8 @@
 	// Absent (content written before the field existed) or anything unrecognised reads as none.
 	const showExplainer = $derived(copy.hero.sharedElement === 'explainer-video');
 	const demoFormBeside = $derived((copy.hero as { sharedElement?: string }).sharedElement === 'demo-form');
+	// A form built in Sorted beside the copy, on a 404 only: an error that is not one keeps to its short words.
+	const sideForm = $derived(notFound && !demoFormBeside ? heroSideForm(copy.hero) : null);
 	const links = $derived(visibleLinks(copy.whereNext.items));
 	// The split hero (Sorted's "Split: pitch and services" layout), on a 404 only: an error that is
 	// not one shows its shorter words in the ordinary frame.
@@ -55,7 +59,7 @@
 			logos={false}
 			{split}
 		/>
-	{:else if showExplainer || demoFormBeside}
+	{:else if showExplainer || demoFormBeside || sideForm}
 		<PageHero
 			eyebrow={`${page.status} · ${hero.eyebrow}`}
 			title={hero.title}
@@ -67,6 +71,8 @@
 		>
 			{#if demoFormBeside}
 				<HeroDemoForm />
+			{:else if sideForm}
+				<HeroSavedForm section={sideForm} />
 			{:else}
 				<ExplainerVideo compact {...explainerFor(copy)} />
 			{/if}

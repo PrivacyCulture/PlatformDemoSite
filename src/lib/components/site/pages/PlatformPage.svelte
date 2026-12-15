@@ -10,6 +10,8 @@
 	import DemoCtaBlock from '$lib/components/site/DemoCtaBlock.svelte';
 	import ExplainerVideo from '$lib/components/site/ExplainerVideo.svelte';
 	import HeroDemoForm from '$lib/components/site/HeroDemoForm.svelte';
+	import HeroSavedForm from '$lib/components/site/HeroSavedForm.svelte';
+	import { heroSideForm } from '$lib/site/added-sections';
 	import { isDemoPath } from '$lib/demo/utm';
 	import { explainerFor } from '$lib/site/explainer';
 	import MountainScene from '$lib/components/site/MountainScene.svelte';
@@ -60,6 +62,8 @@
 	// The split hero (Sorted's "Split: pitch and services" layout) has neither the form nor the video.
 	const split = $derived(readHeroSplit((copy.hero as { split?: unknown }).split));
 	const demoFormBeside = $derived(!split && (copy.hero as { sharedElement?: string }).sharedElement === 'demo-form');
+	// Or a form built in Sorted, chosen on the hero: it takes the video's place in the same way.
+	const sideForm = $derived(!split && !demoFormBeside ? heroSideForm(copy.hero) : null);
 	// A search keyword's variant of the hero (see keyword-session.svelte.ts): its title, line and
 	// button when it has them, the page's own otherwise. Its words are plain text, so they are
 	// escaped before they reach the hero's formatted body.
@@ -81,11 +85,11 @@
 			? { label: kw.hero.ctaLabel, href: kw.hero.ctaHref, external: kw.hero.ctaHref.startsWith('https://') }
 			: copy.hero.primary
 	);
-	// The variant's picture takes the explainer's place beside the copy (never the demo form's).
-	const kwImage = $derived(!split && !demoFormBeside && kw.hero.image ? kw.hero.image : '');
+	// The variant's picture takes the explainer's place beside the copy (never a form's).
+	const kwImage = $derived(!split && !demoFormBeside && !sideForm && kw.hero.image ? kw.hero.image : '');
 	const heroPrimary = $derived(demoFormBeside && isDemoPath(ownPrimary.href.split(/[?#]/)[0]) ? undefined : ownPrimary);
 	// The explainer as structured data — only while the page draws it, in the hero or as a block.
-	const explainerDrawn = $derived((!split && !demoFormBeside && !kwImage) || bodyEntries.some((e) => e.id === 'explainer'));
+	const explainerDrawn = $derived((!split && !demoFormBeside && !sideForm && !kwImage) || bodyEntries.some((e) => e.id === 'explainer'));
 	const video = $derived(explainerDrawn ? explainerVideoNode(page.url.origin, page.url.pathname, explainerProps, page.data?.videoTranscript) : null);
 </script>
 
@@ -111,13 +115,15 @@
 	primary={heroPrimary}
 	logos={heroLogos}
 	{split}
-	secondary={demoFormBeside || kwImage || explainerProps.image ? undefined : {
+	secondary={demoFormBeside || sideForm || kwImage || explainerProps.image ? undefined : {
 		label: copy.hero.secondary.label,
 		onSelect: () => explainer?.play()
 	}}
 >
 	{#if demoFormBeside}
 		<HeroDemoForm />
+	{:else if sideForm}
+		<HeroSavedForm section={sideForm} />
 	{:else if kwImage}
 		<KeywordHeroMedia src={kwImage} alt={kw.hero.imageAlt} isVideo={kw.hero.imageIsVideo} class="block h-auto w-full rounded-2xl" />
 	{:else}

@@ -12,7 +12,8 @@
 	import { gaEvent } from '$lib/site/ga4';
 	import { checkSavedForm, emptyAnswers, autocompleteFor, safeRedirect, CHECKBOX_YES, type SavedFormField } from '$lib/site/saved-form';
 
-	let { section }: { section: FormSection } = $props();
+	/** `beside`: the card beside a hero's copy (HeroSavedForm) — narrower, and lifted off the page like the Book a demo form. */
+	let { section, beside = false }: { section: FormSection; beside?: boolean } = $props();
 
 	const form = $derived(section.form);
 	const centre = $derived(section.position === 'centre');
@@ -94,23 +95,23 @@
 	}
 </script>
 
-<div class="rounded-2xl border border-ink/10 bg-white/60 p-6 sm:p-10">
+<div class={beside ? 'w-full rounded-[1.25rem] bg-white p-6 shadow-[0_24px_70px_rgba(11,18,32,0.12)] ring-1 ring-ink/5 sm:p-8' : 'rounded-2xl border border-ink/10 bg-white/60 p-6 sm:p-10'}>
 	{#if section.eyebrow}
 		<p class={['mb-3 text-[12px] tracking-[0.22em] text-lens uppercase', centre && 'text-center', right && 'text-right']}>{section.eyebrow}</p>
 	{/if}
 	{#if section.title}
-		<h2 class={['max-w-[24ch] text-[clamp(1.5rem,3vw,2.1rem)] leading-tight font-bold tracking-tight', centre && 'mx-auto text-center', right && 'ml-auto text-right']}>{@html rich(section.title)}</h2>
+		<h2 class={[beside ? 'mb-5 text-[1.35rem] leading-snug font-bold tracking-tight text-heading sm:text-[1.5rem]' : 'max-w-[24ch] text-[clamp(1.5rem,3vw,2.1rem)] leading-tight font-bold tracking-tight', centre && 'mx-auto text-center', right && 'ml-auto text-right']}>{@html rich(section.title)}</h2>
 	{/if}
 	{#if section.body}
 		<p class={['rt mt-4 max-w-[62ch] text-[15px] leading-relaxed font-light whitespace-pre-line text-ink/70', centre && 'mx-auto text-center', right && 'ml-auto text-right']}>{@html rich(section.body)}</p>
 	{/if}
 
 	{#if thankYou}
-		<div bind:this={thanks} tabindex="-1" class={['mt-8 max-w-[40rem] rounded-2xl border border-gold/35 bg-gold/10 p-5 outline-none', centre && 'mx-auto text-center', right && 'ml-auto text-right']} role="status">
+		<div bind:this={thanks} tabindex="-1" class={['max-w-[40rem] rounded-2xl border border-gold/35 bg-gold/10 p-5 outline-none', !beside && 'mt-8', centre && 'mx-auto text-center', right && 'ml-auto text-right']} role="status">
 			<p class="text-[15px] leading-relaxed whitespace-pre-line text-ink/80">{thankYou}</p>
 		</div>
 	{:else}
-		<form id={uid} onsubmit={submit} class={['mt-8 flex max-w-[40rem] flex-col gap-5', centre && 'mx-auto', right && 'ml-auto']} novalidate>
+		<form id={uid} onsubmit={submit} class={['flex max-w-[40rem] flex-col gap-5', !beside && 'mt-8', centre && 'mx-auto', right && 'ml-auto']} novalidate>
 			<div class="grid gap-4 sm:grid-cols-2">
 				{#each form.fields as f (f.id)}
 					{@const fid = `${uid}-${f.id}`}
