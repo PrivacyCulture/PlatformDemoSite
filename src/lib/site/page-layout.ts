@@ -79,6 +79,37 @@ export function pricingLayout(copy: unknown): LayoutEntry<PricingBlockId>[] {
 	return pageLayout(copy, PRICING_BLOCKS, PRICING_BLOCKS);
 }
 
+/**
+ * /demo's blocks under the hero: the booking form and the list of what a visitor gets. The ids are
+ * the block ids Sorted's page builder gives them (convertDemo in its platform-convert.ts).
+ */
+export const DEMO_BLOCKS = ['form', 'aside'] as const;
+export type DemoBlockId = (typeof DEMO_BLOCKS)[number];
+export type DemoEntry = LayoutEntry<DemoBlockId>;
+
+/** The hero shows the two-step form beside its words (HeroDemoForm). */
+export function demoFormInHero(copy: unknown): boolean {
+	const hero = copy && typeof copy === 'object' ? (copy as { hero?: { sharedElement?: unknown } }).hero : undefined;
+	return hero?.sharedElement === 'demo-form';
+}
+
+/**
+ * /demo's blocks in rows. The booking form and the list next to each other share a row, in the order
+ * they come, as the page has always drawn them; anything else has a row of its own. With the form in
+ * the hero the booking form block is left out: one page never asks for the same booking twice.
+ */
+export function demoRows(copy: unknown): DemoEntry[][] {
+	const inHero = demoFormInHero(copy);
+	const rows: DemoEntry[][] = [];
+	for (const e of pageLayout(copy, DEMO_BLOCKS, DEMO_BLOCKS)) {
+		if (inHero && e.kind === 'block' && e.id === 'form') continue;
+		const last = rows[rows.length - 1];
+		if (e.kind === 'block' && last?.length === 1 && last[0].kind === 'block') last.push(e);
+		else rows.push([e]);
+	}
+	return rows;
+}
+
 /** Whether the logo strip stays in the hero: only while it is the first block, as it always was. */
 export function logosInHero(entries: readonly PlatformEntry[]): boolean {
 	return entries[0]?.kind === 'block' && entries[0].id === 'trusted';

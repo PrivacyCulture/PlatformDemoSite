@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { applyBlockPages, validBlockPages, readBlockPage } from '../src/lib/site/block-pages';
 import { readHeroSplit } from '../src/lib/site/split-hero';
 import { addedSections } from '../src/lib/site/added-sections';
+import { demoRows } from '../src/lib/site/page-layout';
 
 let failures = 0;
 let passes = 0;
@@ -430,11 +431,38 @@ check(Object.keys(validBlockPages({ 'Bad Key': { v: 2, blocks: [] }, ok: { v: 2,
 	const on = edit('demo', (p) => {
 		(block(p, 'hero').data as Rec).showDemoForm = true;
 	});
-	check(((pagesOf(on).demo as Rec).hero as Rec).sharedElement === 'demo-form', '/demo: the switch on moves the booking form beside the copy');
+	check(((pagesOf(on).demo as Rec).hero as Rec).sharedElement === 'demo-form', '/demo: the switch on puts the form beside the copy');
 	const off = edit('demo', (p) => {
 		(block(p, 'hero').data as Rec).showDemoForm = false;
 	});
 	check(!('sharedElement' in ((pagesOf(off).demo as Rec).hero as Rec)), '/demo: off writes nothing');
+}
+
+// ── Book a demo: the blocks under the hero are the builder's ──
+{
+	const rows = (c: Rec) => demoRows(pagesOf(c).demo).map((r) => r.map((e) => e.id).join('+')).join(' | ');
+	const demo = (fn: (b: Rec[]) => void) => rows(edit('demo', (p) => fn(blocks(p))));
+	const without = (b: Rec[], id: string) => b.splice(b.findIndex((x) => x.id === id), 1)[0];
+	const hide = (b: Rec[], id: string) => (b.find((x) => x.id === id)!.hidden = true);
+	const heroOn = (b: Rec[]) => ((b.find((x) => x.id === 'hero')!.data as Rec).showDemoForm = true);
+	const text = { id: 'b-text', type: 'text', layout: 'default', swap: false, header: { heading: 'Hello', body: 'There', buttons: [] }, data: {} };
+
+	check(rows(content) === 'form+aside', '/demo: untouched, the booking form and the list share a row');
+	check(demo(() => {}) === 'form+aside', '/demo: converted and unedited draws the same');
+	check(demo((b) => without(b, 'form')) === 'aside', '/demo: no booking form block, no booking form');
+	check(demo((b) => without(b, 'aside')) === 'form', '/demo: no cards block, the form alone');
+	check(demo((b) => { hide(b, 'form'); hide(b, 'aside'); }) === '', '/demo: both hidden, only the hero');
+	check(demo((b) => b.push(without(b, 'form'))) === 'aside+form', '/demo: the order is the builder\'s');
+	check(demo((b) => b.splice(2, 0, text)) === 'form | b-text | aside', '/demo: a block added between them is drawn, each in its own row');
+	check(demo((b) => b.push({ ...text, id: 'b-cards', type: 'cards', data: { items: [{ title: 'A', body: 'B' }] } })) === 'form+aside | b-cards', '/demo: added cards are drawn');
+	check(demo((b) => b.push({ ...without(b, 'form'), id: 'bnew' })) === 'aside+form', '/demo: a booking form deleted and added again is drawn');
+	check(demo(heroOn) === 'aside', '/demo: the form in the hero, and not a second time below');
+	check(demo((b) => { heroOn(b); hide(b, 'form'); }) === 'aside', '/demo: the form in the hero does not need the booking form block');
+
+	const titled = edit('demo', (p) => {
+		(block(p, 'aside').header as Rec).heading = 'What you get';
+	});
+	check(((pagesOf(titled).demo as Rec).aside as Rec).title === 'What you get', '/demo: a heading typed on the cards block reaches the page');
 }
 
 console.log(failures ? `\n${failures} failed, ${passes} passed` : `\nAll ${passes} checks passed`);

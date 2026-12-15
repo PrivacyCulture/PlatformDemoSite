@@ -1,6 +1,11 @@
 <script lang="ts">
 	import SeoHead from '$lib/components/site/SeoHead.svelte';
 	import KeywordHeroMedia from '$lib/components/site/KeywordHeroMedia.svelte';
+	import AddedSection from '$lib/components/site/AddedSection.svelte';
+	import HeroDemoForm from '$lib/components/site/HeroDemoForm.svelte';
+	import PreviewBlock from '$lib/components/site/PreviewBlock.svelte';
+	import { demoFormInHero, demoRows } from '$lib/site/page-layout';
+	import { rich } from '$lib/site/rich';
 	import { metaKeywords } from '$lib/site/seo';
 	import { onMount } from 'svelte';
 	import { pushState } from '$app/navigation';
@@ -58,9 +63,15 @@
 		})
 	);
 	$effect(() => reportKeywordServed(kw, 'demo'));
-	// "Show the Book a demo form beside the copy" in Sorted's page builder: the booking form moves up
-	// beside the hero's words (and a theme's picture gives way to it), the list of what they get under them.
-	const formBeside = $derived((copy.hero as { sharedElement?: unknown }).sharedElement === 'demo-form');
+	// "Show the Book a demo form beside the copy" in Sorted's page builder: the two-step form beside
+	// the hero's words, as on the other pages (a theme's picture gives way to it). The page's own
+	// booking form is then not drawn.
+	const formBeside = $derived(demoFormInHero(copy));
+	// The blocks under the hero, in the order set in the builder; a hidden one is not served at all.
+	const rows = $derived(demoRows(copy));
+	// The id the builder knows the booking form by, when it was added again there (block-pages.ts).
+	const formBlockId = $derived((copy as { formBlockId?: string }).formBlockId ?? 'form');
+	const aside = $derived(copy.aside as typeof copy.aside & { title?: string; body?: string });
 	const heroImage = $derived(formBeside ? '' : kw.hero.image);
 </script>
 
@@ -144,12 +155,19 @@
 		</div>
 {/snippet}
 
-{#snippet asideList()}
-		<aside class="lg:pt-2">
-			<p class="text-[11px] tracking-[0.2em] text-gold uppercase">{copy.aside.eyebrow}</p>
-			<ul class="mt-5 space-y-5 text-[15px] leading-relaxed font-light text-ink/70">
-				{#each copy.aside.items as item, i (i)}
-					<li>
+{#snippet asideHead()}
+	{#if aside.eyebrow}<p class="text-[11px] tracking-[0.2em] text-gold uppercase">{aside.eyebrow}</p>{/if}
+	{#if aside.title}<h2 class="mt-2 text-[1.35rem] leading-snug font-bold tracking-tight text-heading">{aside.title}</h2>{/if}
+	{#if aside.body}<p class="rt mt-3 max-w-[62ch] text-[15px] leading-relaxed font-light text-ink/70">{@html rich(aside.body)}</p>{/if}
+{/snippet}
+
+<!-- What they get: a list beside the booking form, or a row of cards when it has the width to itself. -->
+{#snippet asideList(wide: boolean)}
+		<aside class={wide ? '' : 'lg:pt-2'}>
+			{@render asideHead()}
+			<ul class="mt-5 text-[15px] leading-relaxed font-light text-ink/70 {wide ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'space-y-5'}">
+				{#each aside.items as item, i (i)}
+					<li class={wide ? 'rounded-2xl border border-lens/50 bg-white/70 p-5' : ''}>
 						<span class="block font-semibold text-heading">{item.title}</span>
 						{item.body}
 					</li>
@@ -159,6 +177,7 @@
 {/snippet}
 
 <!-- One composition: brand + one idea + one sentence. Form is the action below (or beside, when switched on in Sorted). -->
+<PreviewBlock id="hero">
 <section
 	id={formBeside ? 'book' : undefined}
 	class="demo-hero relative w-full pt-4 sm:pt-8 {formBeside
@@ -187,12 +206,9 @@
 		>
 			{kw.hero.subheadline}
 		</p>
-		{#if formBeside}
-			<div class="demo-reveal mt-10" style="animation-delay: 240ms">{@render asideList()}</div>
-		{/if}
 	</div>
 	{#if formBeside}
-		<div class="demo-reveal min-w-0" style="animation-delay: 240ms">{@render bookingCard()}</div>
+		<div class="demo-reveal min-w-0" style="animation-delay: 240ms"><HeroDemoForm /></div>
 	{:else if heroImage}
 		<KeywordHeroMedia
 			src={heroImage}
@@ -204,19 +220,37 @@
 	{/if}
 </section>
 
-{#if !formBeside}
-<section
-	id="book"
-	class="demo-reveal relative mt-12 w-full sm:mt-16"
-	style="animation-delay: 320ms"
-	aria-labelledby="book-step-title"
->
-	<div class="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(15rem,0.8fr)] lg:gap-14">
-		{@render bookingCard()}
-		{@render asideList()}
-	</div>
-</section>
-{/if}
+</PreviewBlock>
+
+{#each rows as row (row[0].id)}
+	{#if row[0].kind === 'section'}
+		<AddedSection section={row[0].section} />
+	{:else}
+		{@const hasForm = row.some((e) => e.id === 'form')}
+		<section
+			id={hasForm ? 'book' : undefined}
+			class="demo-reveal relative mt-12 w-full sm:mt-16"
+			style="animation-delay: 320ms"
+			aria-labelledby={hasForm ? 'book-step-title' : undefined}
+		>
+			<div
+				class={row.length > 1
+					? row[0].id === 'form'
+						? 'grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(15rem,0.8fr)] lg:gap-14'
+						: 'grid gap-10 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.2fr)] lg:gap-14'
+					: hasForm
+						? 'max-w-[44rem]'
+						: ''}
+			>
+				{#each row as entry (entry.id)}
+					<PreviewBlock id={entry.id === 'form' ? formBlockId : entry.id}>
+						{#if entry.id === 'form'}{@render bookingCard()}{:else}{@render asideList(row.length === 1)}{/if}
+					</PreviewBlock>
+				{/each}
+			</div>
+		</section>
+	{/if}
+{/each}
 
 <style>
 	.demo-reveal {
