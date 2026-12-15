@@ -9,7 +9,7 @@ import type { BeatId } from '$lib/journey/beats';
 import type raw from '../../../data/database.json';
 import { live } from './runtime';
 import { KEYWORD_VARIANT_SEEDS, normaliseKeywordVariants, type KeywordVariant } from '$lib/site/keyword-content';
-import type { AddedSection } from '$lib/site/added-sections';
+import type { AddedSection, FormSection } from '$lib/site/added-sections';
 import type { BlogPost } from '$lib/site/blog';
 import type { PageCopyKind } from '$lib/site/page-copies';
 import type { HeroSplit } from '$lib/site/split-hero';
@@ -166,6 +166,8 @@ export type ProblemItem = {
 		sharedElement?: HeroSharedElement;
 		/** The split hero (split-hero.ts), chosen in Sorted's page builder. Absent = the ordinary hero. */
 		split?: unknown;
+		/** A form built in Sorted beside the copy, read by heroSideForm (added-sections.ts). Absent = none. */
+		sideForm?: unknown;
 	};
 	quote?: string;
 	/**
@@ -217,6 +219,8 @@ export type CustomPage = {
 	showCta?: boolean;
 	/** 'demo-form' = the Book a demo form beside the hero's copy. Absent = the hero is copy alone. */
 	sharedElement?: 'demo-form';
+	/** A form built in Sorted beside the hero's copy, coerced. Absent = none. */
+	sideForm?: FormSection;
 	/** The split hero (see $lib/site/split-hero), coerced. Absent = the ordinary hero. */
 	split?: HeroSplit;
 	/** An explainer video under the introduction (`src`, `poster`, `captions`, `label`, `chapters`,

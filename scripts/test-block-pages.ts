@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { applyBlockPages, validBlockPages, readBlockPage } from '../src/lib/site/block-pages';
 import { readHeroSplit } from '../src/lib/site/split-hero';
-import { addedSections } from '../src/lib/site/added-sections';
+import { addedSections, heroSideForm } from '../src/lib/site/added-sections';
 import { demoRows } from '../src/lib/site/page-layout';
 
 let failures = 0;
@@ -463,6 +463,34 @@ check(Object.keys(validBlockPages({ 'Bad Key': { v: 2, blocks: [] }, ok: { v: 2,
 		(block(p, 'aside').header as Rec).heading = 'What you get';
 	});
 	check(((pagesOf(titled).demo as Rec).aside as Rec).title === 'What you get', '/demo: a heading typed on the cards block reaches the page');
+}
+
+// ── a form built in Sorted beside the hero's copy ──
+{
+	const form = { id: 'f1', name: 'Guide', fields: [{ id: 'email', type: 'email', label: 'Email', required: true }], submitLabel: 'Send me the guide' };
+	const put = (key: string, data: Rec, layout?: string) =>
+		edit(key, (p) => {
+			const h = block(p, 'hero');
+			h.data = { ...(h.data as Rec), ...data };
+			if (layout) h.layout = layout;
+		});
+	const holder: Record<string, (c: Rec) => unknown> = {
+		platform: (c) => (pagesOf(c).platform as Rec).hero,
+		demo: (c) => (pagesOf(c).demo as Rec).hero,
+		'not-found': (c) => (pagesOf(c).notFound as Rec).hero
+	};
+	const problem = Object.keys(blockPages).find((k) => k.startsWith('problem-'))!;
+	holder[problem] = (c) => problemOf(c, problem.slice('problem-'.length))!.hero;
+	for (const key of Object.keys(holder)) {
+		const s = heroSideForm(holder[key](put(key, { formId: 'f1', formHeading: 'Get the guide', form })));
+		check(s?.id === 'hero' && s.pageKey === key && s.title === 'Get the guide' && s.form.submitLabel === 'Send me the guide', `${key}: a saved form chosen on the hero is drawn beside the copy`);
+		check(!heroSideForm(holder[key](put(key, { formId: 'f1', form: null }))), `${key}: a form not on this channel draws nothing`);
+		check(!heroSideForm(holder[key](put(key, { formId: 'f1', form, showDemoForm: true }))), `${key}: the Book a demo form wins`);
+		check(!heroSideForm(holder[key](put(key, { formId: 'f1', form }, 'split'))), `${key}: a split hero has no room for it`);
+	}
+	const rows = demoRows(pagesOf(put('demo', { formId: 'f1', form })).demo).map((r) => r.map((e) => e.id).join('+')).join(' | ');
+	check(rows === 'form+aside', '/demo: a saved form in the hero leaves the booking form block where it is');
+	check(!heroSideForm({}) && !heroSideForm(null), 'no form chosen: none');
 }
 
 console.log(failures ? `\n${failures} failed, ${passes} passed` : `\nAll ${passes} checks passed`);

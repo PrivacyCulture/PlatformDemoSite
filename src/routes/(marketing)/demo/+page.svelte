@@ -3,6 +3,8 @@
 	import KeywordHeroMedia from '$lib/components/site/KeywordHeroMedia.svelte';
 	import AddedSection from '$lib/components/site/AddedSection.svelte';
 	import HeroDemoForm from '$lib/components/site/HeroDemoForm.svelte';
+	import HeroSavedForm from '$lib/components/site/HeroSavedForm.svelte';
+	import { heroSideForm } from '$lib/site/added-sections';
 	import PreviewBlock from '$lib/components/site/PreviewBlock.svelte';
 	import { demoFormInHero, demoRows } from '$lib/site/page-layout';
 	import { rich } from '$lib/site/rich';
@@ -67,12 +69,15 @@
 	// the hero's words, as on the other pages (a theme's picture gives way to it). The page's own
 	// booking form is then not drawn.
 	const formBeside = $derived(demoFormInHero(copy));
+	// Or a form built in Sorted, chosen on the hero. It is not the booking, so the booking form block
+	// stays wherever the builder has it.
+	const sideForm = $derived(formBeside ? null : heroSideForm(copy.hero));
 	// The blocks under the hero, in the order set in the builder; a hidden one is not served at all.
 	const rows = $derived(demoRows(copy));
 	// The id the builder knows the booking form by, when it was added again there (block-pages.ts).
 	const formBlockId = $derived((copy as { formBlockId?: string }).formBlockId ?? 'form');
 	const aside = $derived(copy.aside as typeof copy.aside & { title?: string; body?: string });
-	const heroImage = $derived(formBeside ? '' : kw.hero.image);
+	const heroImage = $derived(formBeside || sideForm ? '' : kw.hero.image);
 </script>
 
 <SeoHead
@@ -180,7 +185,7 @@
 <PreviewBlock id="hero">
 <section
 	id={formBeside ? 'book' : undefined}
-	class="demo-hero relative w-full pt-4 sm:pt-8 {formBeside
+	class="demo-hero relative w-full pt-4 sm:pt-8 {formBeside || sideForm
 		? 'grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14'
 		: heroImage
 			? 'grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14'
@@ -209,6 +214,8 @@
 	</div>
 	{#if formBeside}
 		<div class="demo-reveal min-w-0" style="animation-delay: 240ms"><HeroDemoForm /></div>
+	{:else if sideForm}
+		<div class="demo-reveal min-w-0" style="animation-delay: 240ms"><HeroSavedForm section={sideForm} /></div>
 	{:else if heroImage}
 		<KeywordHeroMedia
 			src={heroImage}

@@ -16,6 +16,8 @@
 	import { rich, plain } from '$lib/site/rich';
 	import ExplainerVideo from '$lib/components/site/ExplainerVideo.svelte';
 	import HeroDemoForm from '$lib/components/site/HeroDemoForm.svelte';
+	import HeroSavedForm from '$lib/components/site/HeroSavedForm.svelte';
+	import { heroSideForm } from '$lib/site/added-sections';
 	import PageHero from '$lib/components/site/PageHero.svelte';
 	import { explainerFor } from '$lib/site/explainer';
 	import { explainerVideoNode } from '$lib/site/aeo';
@@ -51,6 +53,8 @@
 	// The split hero (Sorted's "Split: pitch and services" layout) takes the form's place too.
 	const split = $derived(readHeroSplit(page.split));
 	const demoFormBeside = $derived(!split && page.sharedElement === 'demo-form');
+	// Or a form built in Sorted, chosen on the hero: the hero splits in the same way.
+	const sideForm = $derived(!split && !demoFormBeside ? heroSideForm(page) : null);
 	const videoNode = $derived(
 		showExplainer && !explainer.image ? explainerVideoNode(route.url.origin, route.url.pathname, explainer, route.data?.videoTranscript) : null
 	);
@@ -87,15 +91,15 @@
 	schema={videoNode ? [videoNode] : undefined}
 />
 
-<div class={['w-full', !demoFormBeside && !split && 'pt-6 sm:pt-10']}>
+<div class={['w-full', !demoFormBeside && !sideForm && !split && 'pt-6 sm:pt-10']}>
 	{#if split}
 		<div data-block-id="hero" style="display: contents">
 			<PageHero eyebrow={page.eyebrow || undefined} title={page.title} body={page.intro} logos={false} {split} />
 		</div>
-	{:else if demoFormBeside}
+	{:else if demoFormBeside || sideForm}
 		<div data-block-id="hero" style="display: contents">
 			<PageHero eyebrow={page.eyebrow || undefined} title={page.title} body={page.intro} logos={false}>
-				<HeroDemoForm />
+				{#if sideForm}<HeroSavedForm section={sideForm} />{:else}<HeroDemoForm />{/if}
 			</PageHero>
 		</div>
 	{:else}
