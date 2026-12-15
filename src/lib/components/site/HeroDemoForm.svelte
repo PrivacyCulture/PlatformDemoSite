@@ -7,6 +7,9 @@
 	one card: about you, your organisation (the rest of the questions, Sorted's extras among them),
 	then a time from the same calendar. Its own wording is `demoForm.heroForm`, edited in Sorted
 	under Website → Platform → Demo form; the questions, options and messages are the form's.
+
+	On /demo itself the booking is still credited to the page whose Book a demo button was clicked
+	(the address's from=); anywhere else, to the page this form sits on.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
@@ -16,7 +19,7 @@
 	import { demoForm } from '$lib/content';
 	import { emptyDemoForm, validateDemoForm, type DemoFormValues } from '$lib/demo/fields';
 	import { firstStepWithErrors } from '$lib/demo/steps';
-	import { demoPageId } from '$lib/demo/utm';
+	import { demoPageId, isDemoPath } from '$lib/demo/utm';
 	import { trackConversion } from '$lib/site/linkedin-tag';
 	import { gaEvent } from '$lib/site/ga4';
 	import { keywordGaParams } from '$lib/site/keyword-session.svelte';
@@ -120,7 +123,7 @@
 			{/if}
 			<BookDemoCalendar
 				{form}
-				from={demoPageId(location.pathname)}
+				from={isDemoPath(location.pathname) ? undefined : demoPageId(location.pathname)}
 				onBack={() => go('organisation')}
 				onBooked={(result) => {
 					confirmation = result;

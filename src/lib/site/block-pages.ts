@@ -667,19 +667,31 @@ function applyWording(copy: Rec, b: BlockPageBlock | undefined): void {
 	}
 }
 
-function applyDemo(copy: Rec, page: BlockPage): void {
+function applyDemo(copy: Rec, source: BlockPage): void {
+	// A booking form deleted and added again in the builder has a new id. It is still the page's
+	// booking form: drawn as `form`, with its own id kept for the builder's preview to point at.
+	const added = source.blocks.some((b) => b.id === 'form') ? undefined : source.blocks.find((b) => b.type === 'booking');
+	const page: BlockPage = added ? { ...source, blocks: source.blocks.map((b) => (b === added ? { ...b, id: 'form' } : b)) } : source;
+	if (added) copy.formBlockId = added.id;
 	seo(copy, page);
 	const hero = byId(page, 'hero', 'hero');
 	if (hero) {
 		const h: Rec = { ...rec(copy.hero), title: hero.header.heading, body: hero.header.body };
-		// On /demo the page's own booking form is the form: on, it moves up beside the hero's words.
+		// On: the two-step form beside the words, and the booking form block is not drawn (demoRows).
 		if (demoForm(hero)) h.sharedElement = 'demo-form';
 		else delete h.sharedElement;
 		copy.hero = h;
 	}
 	applyWording(copy, byId(page, 'form', 'booking'));
 	const aside = byId(page, 'aside', 'cards');
-	if (aside) copy.aside = { ...rec(copy.aside), eyebrow: str(aside.data.eyebrow), items: items(aside.data.items) };
+	if (aside) {
+		const a: Rec = { ...rec(copy.aside), eyebrow: str(aside.data.eyebrow), items: items(aside.data.items) };
+		if (aside.header.heading || 'title' in a) a.title = aside.header.heading;
+		if (aside.header.body || 'body' in a) a.body = aside.header.body;
+		copy.aside = a;
+	}
+	// The order of the blocks, the ones hidden or removed left off, and any added in the builder.
+	writeLayout(copy, page, { form: (b) => b.type === 'booking', aside: (b) => b.type === 'cards' }, ['form', 'aside'], new Set(['hero']));
 }
 
 function applyBlog(copy: Rec, page: BlockPage): void {
